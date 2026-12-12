@@ -1,0 +1,21 @@
+# Start with:
+#   tmuxinator start -p outputs/step5_full_suite/tmuxinator/01_px4_sitl_duo_drones_stationary_step5.yml
+# Stop with:
+#   tmux kill-session -t "B Y N T E C H"
+name: B Y N T E C H
+root: ~/
+name: qgc-v5-1-5
+root: <%= ENV["PWD"] %>
+
+pre_window: export PS1=" \[$(tput sgr0)\]\[$(tput bold)\]\[\033[38;5;45m\]>>>\[$(tput sgr0)\] \[$(tput sgr0)\]"
+
+startup_window: Drone1
+
+windows:
+  - Drone1:
+      root: ~/
+      panes:
+        - clear; cd ~/Desktop/PX4-Autopilot; PX4_SYS_AUTOSTART=4001 PX4_GZ_WORLD=lawn PX4_SIM_MODEL=gz_x500_mono_cam ./build/px4_sitl_default/bin/px4 -i 1
+  - qgc:
+      panes:
+        - clear; /home/mr_robot/Downloads/QGroundControl-x86_64.AppImage

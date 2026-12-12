@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs
 
 import QGroundControl
 import QGroundControl.Controls
@@ -39,6 +40,14 @@ Rectangle {
     property var    _expandedComponents:     ({})
     property int    _expandedRevision:       0
     property string _searchQuery:            ""
+    readonly property string _parameterPassword: "augustmoe"
+    property bool _parameterPanelUnlocked: false
+
+    onVisibleChanged: {
+        if (!visible) {
+            relockParameterPanel()
+        }
+    }
 
     function _setExpanded(compIndex, value) {
         _expandedComponents[compIndex] = value
@@ -145,6 +154,7 @@ Rectangle {
 
     function showSummaryPanel() {
         if (mainWindow.allowViewSwitch()) {
+            relockParameterPanel()
             _showSummaryPanel()
         }
     }
@@ -167,6 +177,9 @@ Rectangle {
     }
 
     function showPanel(specialName, qmlSource) {
+        if (specialName !== "parameters") {
+            relockParameterPanel()
+        }
         if (mainWindow.allowViewSwitch()) {
             _selectedSpecial = specialName
             _selectedComponentIndex = -1
@@ -175,9 +188,20 @@ Rectangle {
         }
     }
 
+    function relockParameterPanel() {
+        _parameterPanelUnlocked = false
+    }
+
+    function showParameterPanelUnlocked() {
+        _parameterPanelUnlocked = true
+        showPanel("parameters", "qrc:/qml/QGroundControl/VehicleSetup/SetupParameterEditor.qml")
+    }
+
     function _navigateToComponent(compIndex, sectionIndex) {
         if (!mainWindow.allowViewSwitch()) return
         if (!_fullParameterVehicleAvailable) return
+
+        relockParameterPanel()
 
         var components = _activeVehicle.autopilotPlugin.vehicleComponents
         if (compIndex < 0 || compIndex >= components.length) return
@@ -216,7 +240,11 @@ Rectangle {
     }
 
     function showParametersPanel() {
-        showPanel("parameters", "qrc:/qml/QGroundControl/VehicleSetup/SetupParameterEditor.qml")
+        if (_parameterPanelUnlocked) {
+            showParameterPanelUnlocked()
+        } else {
+            parameterPasswordDialogFactory.open()
+        }
     }
 
     function showVehicleComponentPanel(vehicleComponent) {
@@ -245,9 +273,76 @@ Rectangle {
 
     Connections {
         target: QGroundControl.multiVehicleManager
+        function onActiveVehicleChanged(activeVehicle) {
+            relockParameterPanel()
+        }
+
         function onParameterReadyVehicleAvailableChanged(parametersReady) {
+            relockParameterPanel()
             if (parametersReady || _selectedSpecial === "summary" || _selectedSpecial !== "firmware") {
                 _showSummaryPanel()
+            }
+        }
+    }
+
+    QGCPopupDialogFactory {
+        id: parameterPasswordDialogFactory
+
+        dialogComponent: Component {
+            QGCPopupDialog {
+                id: parameterPasswordDialog
+
+                title:                  qsTr("Parameter Access")
+                buttons:                Dialog.Ok | Dialog.Cancel
+                acceptButtonEnabled:    passwordField.text.length > 0
+
+                property bool incorrectPassword: false
+
+                onAccepted: {
+                    if (passwordField.text === vehicleConfigView._parameterPassword) {
+                        passwordField.text = ""
+                        incorrectPassword = false
+                        vehicleConfigView.showParameterPanelUnlocked()
+                    } else {
+                        passwordField.text = ""
+                        incorrectPassword = true
+                        preventClose = true
+                    }
+                }
+
+                onRejected: {
+                    passwordField.text = ""
+                    incorrectPassword = false
+                }
+
+                onClosed: {
+                    passwordField.text = ""
+                    incorrectPassword = false
+                }
+
+                ColumnLayout {
+                    spacing: ScreenTools.defaultFontPixelHeight / 2
+
+                    QGCLabel {
+                        text: qsTr("what happen in 2026 june?")
+                    }
+
+                    QGCTextField {
+                        id:                     passwordField
+                        Layout.fillWidth:       true
+                        Layout.preferredWidth:  ScreenTools.defaultFontPixelWidth * 30
+                        echoMode:               TextInput.Password
+                        inputMethodHints:       Qt.ImhNoPredictiveText
+                        objectName:             "parameterPasswordField"
+                    }
+
+                    QGCLabel {
+                        visible:            parameterPasswordDialog.incorrectPassword
+                        text:               qsTr("Incorrect password")
+                        color:              QGroundControl.globalPalette.warningText
+                        objectName:         "parameterPasswordError"
+                    }
+                }
             }
         }
     }
@@ -557,7 +652,7 @@ Rectangle {
                     Layout.fillWidth:   true
                     icon.source:        "/qmlimages/subMenuButtonImage.png"
                     checked:            vehicleConfigView._selectedSpecial === "parameters"
-                    onClicked:          showPanel("parameters", "qrc:/qml/QGroundControl/VehicleSetup/SetupParameterEditor.qml")
+                    onClicked:          vehicleConfigView.showParametersPanel()
                 }
 
                 ConfigButton {
