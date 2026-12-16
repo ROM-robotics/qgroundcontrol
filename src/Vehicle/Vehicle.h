@@ -321,7 +321,7 @@ public:
     ///     @param centerCoord Orbit around this point
     ///     @param radius Distance from vehicle to centerCoord
     ///     @param amslAltitude Desired vehicle altitude
-    Q_INVOKABLE void guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, double amslAltitude);
+    Q_INVOKABLE void guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, double amslAltitude, double orbits = qQNaN(), double velocityMps = qQNaN());
 
     /// Command vehicle to keep given point as ROI
     ///     @param centerCoord ROI coordinates

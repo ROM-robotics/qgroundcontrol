@@ -6,6 +6,7 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FactControls
 
+
 RowLayout {
     id:     _root
     spacing: 0
@@ -14,6 +15,17 @@ RowLayout {
 
     property real fontPointSize: ScreenTools.largeFontPointSize
     property var  activeVehicle: QGroundControl.multiVehicleManager.activeVehicle
+    BynCatchController {
+        id: bynCatch
+        activeVehicle: _root.activeVehicle
+    }
+
+    QGCLabel {
+        text: bynCatch.running ? qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns) : ""
+        visible: bynCatch.running
+        font.pointSize: ScreenTools.smallFontPointSize
+        Layout.alignment: Qt.AlignVCenter
+    }
 
     property var    _editFieldWidth:        ScreenTools.defaultFontPixelWidth * 13
     property Fact   _mpcLandSpeedFact:      controller.getParameterFact(-1, "MPC_LAND_SPEED", false)
@@ -108,10 +120,11 @@ RowLayout {
                         QGCButton {
                             text:               modelData
                             Layout.fillWidth:   true
+                            enabled: (modelData !== "BYN Catch") ? true : bynCatch.canActivate()
 
                             onClicked: {
                                 if (modelData === "BYN Catch") {
-                                    QGroundControl.showMessageDialog(mainWindow, qsTr("BYN Catch"), qsTr("Catchy Activated"))
+                                    bynCatch.start()
                                     indicatorDrawer.close()
                                 } else {
                                     activeVehicle.flightMode = text

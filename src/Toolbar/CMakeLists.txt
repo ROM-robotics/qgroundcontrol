@@ -34,7 +34,18 @@ qt_add_qml_module(ToolbarModule
         TelemetryRSSIIndicator.qml
         VehicleGPSIndicator.qml
         VehicleMessageList.qml
+    SOURCES
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.h
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.cc
     NO_PLUGIN
+)
+
+target_include_directories(ToolbarModule PRIVATE
+    ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch
+)
+
+target_link_libraries(ToolbarModule PRIVATE
+    Qt6::Positioning
 )
 
 qt_add_resources(${CMAKE_PROJECT_NAME} toolbar_resources

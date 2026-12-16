@@ -142,6 +142,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         QGroundControlControlsModule
         QGroundControlModule
         ToolbarModule
+        "$<LINK_LIBRARY:WHOLE_ARCHIVE,ToolbarModule>"
         VehicleSetupModule
 )
 

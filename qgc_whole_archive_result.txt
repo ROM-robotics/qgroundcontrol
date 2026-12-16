@@ -1,0 +1,641 @@
+===== 01. CHECK CMAKE SOURCE =====
+145:        "$<LINK_LIBRARY:WHOLE_ARCHIVE,ToolbarModule>"
+===== 02. CONFIGURE =====
+-- BuildConfig: Qt 6.11.1, GStreamer 1.28.4, NDK r27c
+-- QGC: Using ccache (/usr/bin/ccache)
+-- QGC: PIE enabled
+-- QGC: Using mold linker
+-- Could NOT find Qt6TaskTree (missing: Qt6TaskTree_DIR)
+CMake Warning at /opt/qgc-venv/lib/python3.10/site-packages/cmake/data/share/cmake-3.31/Modules/CMakeFindDependencyMacro.cmake:76 (find_package):
+  Found package configuration file:
+
+    /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6QmlAssetDownloaderPrivate/Qt6QmlAssetDownloaderPrivateConfig.cmake
+
+  but it set Qt6QmlAssetDownloaderPrivate_FOUND to FALSE so package
+  "Qt6QmlAssetDownloaderPrivate" is considered to be NOT FOUND.  Reason given
+  by package:
+
+  Qt6QmlAssetDownloaderPrivate could not be found because dependency
+  Qt6TaskTree could not be found.
+
+  Configuring with --debug-find-pkg=Qt6TaskTree might reveal details why the
+  package was not found.
+
+   find_package search path values and other context for the last package that was not found:
+    CMAKE_MODULE_PATH: /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/platforms;/project/source/cmake;/project/source/cmake/find-modules;/project/source/cmake/install;/project/source/cmake/install/CPack;/project/source/cmake/modules;/project/source/cmake/platform;/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6;/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/3rdparty/extra-cmake-modules/find-modules;/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/3rdparty/kwin;/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6;/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/3rdparty/extra-cmake-modules/find-modules;/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/3rdparty/kwin
+    CMAKE_PREFIX_PATH: /opt/Qt/6.11.1/gcc_64/lib/cmake
+    $ENV{CMAKE_PREFIX_PATH}: 
+    CMAKE_FIND_ROOT_PATH: /opt/Qt/6.11.1/gcc_64
+    _qt_additional_packages_prefix_paths: 
+    _qt_additional_host_packages_prefix_paths: 
+    _qt_cmake_dir: /opt/Qt/6.11.1/gcc_64/lib/cmake
+    QT_HOST_PATH: 
+    Qt6HostInfo_DIR: 
+    Qt6_DIR: /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6
+    CMAKE_TOOLCHAIN_FILE: /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/qt.toolchain.cmake
+    CMAKE_FIND_ROOT_PATH_MODE_PACKAGE: 
+    CMAKE_SYSROOT: 
+    $ENV{PATH}: /opt/Qt/6.11.1/gcc_64/bin:/opt/qgc-venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/root/.local/bin
+
+Call Stack (most recent call first):
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Qml/QmlPlugins/Qt6QmlAssetDownloaderPrivatepluginDependencies.cmake:22 (_qt_internal_find_qt_dependencies)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Qml/QmlPlugins/Qt6QmlAssetDownloaderPrivatepluginConfig.cmake:40 (include)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/QtPublicPluginHelpers.cmake:638 (include)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Qml/Qt6QmlPlugins.cmake:6 (__qt_internal_include_qml_plugin_packages)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Qml/Qt6QmlConfig.cmake:199 (include)
+  /opt/qgc-venv/lib/python3.10/site-packages/cmake/data/share/cmake-3.31/Modules/CMakeFindDependencyMacro.cmake:76 (find_package)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Quick/Qt6QuickDependencies.cmake:50 (_qt_internal_find_qt_dependencies)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Quick/Qt6QuickConfig.cmake:40 (include)
+  /opt/qgc-venv/lib/python3.10/site-packages/cmake/data/share/cmake-3.31/Modules/CMakeFindDependencyMacro.cmake:76 (find_package)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/QtPublicDependencyHelpers.cmake:142 (find_dependency)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Graphs/Qt6GraphsDependencies.cmake:50 (_qt_internal_find_qt_dependencies)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6Graphs/Qt6GraphsConfig.cmake:40 (include)
+  /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/Qt6Config.cmake:253 (find_package)
+  CMakeLists.txt:209 (find_package)
+
+
+-- QGC: Using moccache for AUTOMOC (/opt/Qt/6.11.1/gcc_64/libexec/moc)
+-- QGC: Hardening — 8 compile flag(s), 3 link flag(s) (non-Debug configs)
+-- Found Valgrind: /usr/bin/valgrind (valgrind-3.18.1)
+-- Using Valgrind suppressions: /project/source/tools/debuggers/valgrind.supp
+-- QGC: Enabling warnings as errors for main source code
+-- QGC: Linux platform configuration applied (distro: ubuntu, family: debian)
+-- CPM: Adding package ArduPilotParams@ (main at /project/source/.cache/CPM/ardupilotparams/7087)
+-- APM: Found 38 parameter definition files
+-- APM: Excluded 19 parameter dirs by QGC_APM_PARAMS_EXCLUDE: AP_Periph-1.3;AP_Periph-1.4;AP_Periph-1.5;AP_Periph-1.6;AP_Periph-1.8;AP_Periph-1.9;AP_Periph-4.7;AP_Periph-4.8;Blimp-4.7;Blimp-4.8;Copter-3.5;Copter-3.6;Copter-3.7;Plane-3.10;Plane-3.8;Plane-3.9;Rover-3.4;Rover-3.5;Rover-3.6
+-- CPM: Adding package px4-gpsdrivers@0 (cd6f506afda9bd6e8e4645f094dcf5415f1f8be4 at /project/source/.cache/CPM/px4-gpsdrivers/0d45)
+-- CPM: Adding package ZLIB@1.3.2 (v1.3.2 at /project/source/.cache/CPM/zlib/d34c)
+-- CPM: Adding package LibLZMA@5.8.3 (v5.8.3 at /project/source/.cache/CPM/liblzma/37ee)
+-- liblzma support enabled
+-- ZSTD VERSION: 1.5.7
+-- CMAKE_INSTALL_PREFIX: /project/build/AppDir/usr
+-- CMAKE_INSTALL_LIBDIR: lib
+-- ZSTD_LEGACY_SUPPORT defined!
+-- ZSTD_MULTITHREAD_SUPPORT is disabled
+-- CPM: Adding package zstd@1.5.7 (v1.5.7 at /project/source/.cache/CPM/zstd/dfd2)
+-- Zstandard support enabled
+-- Checking for one of the modules 'libzstd'
+-- CPM: Adding package LibArchive@3.8.8 (v3.8.8 at /project/source/.cache/CPM/libarchive/8a50)
+-- libarchive support enabled
+-- CPM: Adding package geographiclib@2.7 (r2.7 at /project/source/.cache/CPM/geographiclib/3387)
+-- CMake version = 3.31.10
+-- CMAKE_SYSTEM_NAME = Linux
+-- CMAKE_INSTALL_LIBDIR lib
+-- CPM: Adding package Shapelib@1.6.3 (v1.6.3 at /project/source/.cache/CPM/shapelib/ef32)
+-- CPM: Adding package libexif@0.6.26 (v0.6.26 at /project/source/.cache/CPM/libexif/4d0f)
+-- CPM: Adding package ulog_cpp@1.0.1 (v1.0.1 at /project/source/.cache/CPM/ulog_cpp/ca6d)
+-- CPM: Adding package valijson@1.1.0 (v1.1.0 at /project/source/.cache/CPM/valijson/db01)
+-- dynamic libudev -> libudev.so.1
+-- Checking for one of the modules 'liburing-ffi'
+-- 
+-- SDL3 was configured with the following options:
+-- 
+-- Platform: Linux-6.8.0-149-generic
+-- 64-bit:   TRUE
+-- Compiler: /usr/bin/gcc-12
+-- Revision: SDL-3.4.2-release-3.4.2
+-- Vendor:   
+-- 
+-- Subsystems:
+--   Audio:    OFF
+--   Video:    OFF
+--   GPU:      OFF
+--   Render:   OFF
+--   Camera:   OFF
+--   Joystick: ON
+--   Haptic:   ON
+--   Hidapi:   ON
+--   Power:    ON
+--   Sensor:   ON
+--   Dialog:   OFF
+--   Tray:     ON
+-- 
+-- Options:
+--   SDL_ALSA                    (Wanted: OFF): OFF
+--   SDL_ALSA_SHARED             (Wanted: OFF): OFF
+--   SDL_ALTIVEC                 (Wanted: OFF): OFF
+--   SDL_ARMNEON                 (Wanted: OFF): OFF
+--   SDL_ASAN                    (Wanted: OFF): OFF
+--   SDL_ASSEMBLY                (Wanted: ON): ON
+--   SDL_ASSERTIONS              (Wanted: auto): auto
+--   SDL_AVX                     (Wanted: ON): ON
+--   SDL_AVX2                    (Wanted: ON): ON
+--   SDL_AVX512F                 (Wanted: ON): ON
+--   SDL_BACKGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_CCACHE                  (Wanted: ON): ON
+--   SDL_CLANG_TIDY              (Wanted: OFF): OFF
+--   SDL_CLOCK_GETTIME           (Wanted: ON): ON
+--   SDL_COCOA                   (Wanted: OFF): OFF
+--   SDL_DBUS                    (Wanted: OFF): OFF
+--   SDL_DEPS_SHARED             (Wanted: ON): OFF
+--   SDL_DIRECTX                 (Wanted: OFF): OFF
+--   SDL_DISKAUDIO               (Wanted: OFF): OFF
+--   SDL_DLOPEN_NOTES            (Wanted: ON): ON
+--   SDL_DUMMYAUDIO              (Wanted: OFF): OFF
+--   SDL_DUMMYCAMERA             (Wanted: OFF): OFF
+--   SDL_DUMMYVIDEO              (Wanted: OFF): OFF
+--   SDL_EXAMPLES                (Wanted: OFF): OFF
+--   SDL_EXAMPLES_LINK_SHARED    (Wanted: OFF): OFF
+--   SDL_FOREGROUNDING_SIGNAL    (Wanted: OFF): OFF
+--   SDL_FRIBIDI                 (Wanted: OFF): OFF
+--   SDL_FRIBIDI_SHARED          (Wanted: OFF): OFF
+--   SDL_GCC_ATOMICS             (Wanted: ON): ON
+--   SDL_HIDAPI                  (Wanted: ON): ON
+--   SDL_HIDAPI_JOYSTICK         (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB           (Wanted: ON): ON
+--   SDL_HIDAPI_LIBUSB_SHARED    (Wanted: ON): ON
+--   SDL_IBUS                    (Wanted: OFF): OFF
+--   SDL_INSTALL                 (Wanted: OFF): OFF
+--   SDL_INSTALL_TESTS           (Wanted: OFF): OFF
+--   SDL_JACK                    (Wanted: OFF): OFF
+--   SDL_JACK_SHARED             (Wanted: OFF): OFF
+--   SDL_KMSDRM                  (Wanted: OFF): OFF
+--   SDL_KMSDRM_SHARED           (Wanted: OFF): OFF
+--   SDL_LASX                    (Wanted: OFF): OFF
+--   SDL_LIBC                    (Wanted: ON): ON
+--   SDL_LIBICONV                (Wanted: OFF): OFF
+--   SDL_LIBTHAI                 (Wanted: OFF): OFF
+--   SDL_LIBTHAI_SHARED          (Wanted: OFF): OFF
+--   SDL_LIBUDEV                 (Wanted: ON): ON
+--   SDL_LIBURING                (Wanted: ON): OFF
+--   SDL_LSX                     (Wanted: OFF): OFF
+--   SDL_METAL                   (Wanted: OFF): OFF
+--   SDL_MMX                     (Wanted: OFF): OFF
+--   SDL_OFFSCREEN               (Wanted: ON): OFF
+--   SDL_OPENGL                  (Wanted: OFF): OFF
+--   SDL_OPENGLES                (Wanted: OFF): OFF
+--   SDL_OPENVR                  (Wanted: OFF): OFF
+--   SDL_OSS                     (Wanted: OFF): OFF
+--   SDL_PIPEWIRE                (Wanted: ON): OFF
+--   SDL_PIPEWIRE_SHARED         (Wanted: ON): OFF
+--   SDL_PTHREADS                (Wanted: ON): ON
+--   SDL_PTHREADS_SEM            (Wanted: ON): ON
+--   SDL_PULSEAUDIO              (Wanted: OFF): OFF
+--   SDL_PULSEAUDIO_SHARED       (Wanted: OFF): OFF
+--   SDL_RENDER_D3D              (Wanted: OFF): OFF
+--   SDL_RENDER_D3D11            (Wanted: OFF): OFF
+--   SDL_RENDER_D3D12            (Wanted: OFF): OFF
+--   SDL_RENDER_GPU              (Wanted: OFF): OFF
+--   SDL_RENDER_METAL            (Wanted: OFF): OFF
+--   SDL_RENDER_VULKAN           (Wanted: OFF): OFF
+--   SDL_ROCKCHIP                (Wanted: OFF): OFF
+--   SDL_RPATH                   (Wanted: ON): OFF
+--   SDL_RPI                     (Wanted: OFF): OFF
+--   SDL_SNDIO                   (Wanted: OFF): OFF
+--   SDL_SNDIO_SHARED            (Wanted: OFF): OFF
+--   SDL_SSE                     (Wanted: ON): ON
+--   SDL_SSE2                    (Wanted: ON): ON
+--   SDL_SSE3                    (Wanted: ON): ON
+--   SDL_SSE4_1                  (Wanted: ON): ON
+--   SDL_SSE4_2                  (Wanted: ON): ON
+--   SDL_SYSTEM_ICONV            (Wanted: ON): ON
+--   SDL_TESTS                   (Wanted: OFF): OFF
+--   SDL_TESTS_LINK_SHARED       (Wanted: OFF): OFF
+--   SDL_UNINSTALL               (Wanted: OFF): OFF
+--   SDL_VIRTUAL_JOYSTICK        (Wanted: ON): ON
+--   SDL_VIVANTE                 (Wanted: OFF): OFF
+--   SDL_VULKAN                  (Wanted: OFF): OFF
+--   SDL_WASAPI                  (Wanted: OFF): OFF
+--   SDL_WAYLAND                 (Wanted: OFF): OFF
+--   SDL_WAYLAND_LIBDECOR        (Wanted: OFF): OFF
+--   SDL_WAYLAND_LIBDECOR_SHARED (Wanted: OFF): OFF
+--   SDL_WAYLAND_SHARED          (Wanted: OFF): OFF
+--   SDL_X11                     (Wanted: OFF): OFF
+--   SDL_X11_SHARED              (Wanted: OFF): OFF
+--   SDL_X11_XCURSOR             (Wanted: OFF): OFF
+--   SDL_X11_XDBE                (Wanted: OFF): OFF
+--   SDL_X11_XFIXES              (Wanted: OFF): OFF
+--   SDL_X11_XINPUT              (Wanted: OFF): OFF
+--   SDL_X11_XRANDR              (Wanted: OFF): OFF
+--   SDL_X11_XSCRNSAVER          (Wanted: OFF): OFF
+--   SDL_X11_XSHAPE              (Wanted: OFF): OFF
+--   SDL_X11_XSYNC               (Wanted: OFF): OFF
+--   SDL_X11_XTEST               (Wanted: OFF): OFF
+--   SDL_XINPUT                  (Wanted: OFF): OFF
+-- 
+--  Build Shared Library: OFF
+--  Build Static Library: ON
+-- 
+-- Enabled backends:
+--   Video drivers: dummy
+--   Render drivers: 
+--   GPU drivers: disabled
+--   Audio drivers: dummy
+--   Joystick drivers: hidapi linux virtual
+--   Camera drivers: dummy
+-- 
+-- If something was not detected, although the libraries
+-- were installed, then make sure you have set the
+-- CMAKE_C_FLAGS and CMAKE_PREFIX_PATH CMake variables correctly.
+-- 
+-- CPM: Adding package SDL3@3.4.2 (release-3.4.2 at /project/source/.cache/CPM/sdl3/43a6)
+-- CPM: Adding package sdl_gamecontrollerdb@0 (513c72e34569e0f471dde7aa26eecb23946c3ef7 at /project/source/.cache/CPM/sdl_gamecontrollerdb/c7cb)
+-- QGC: Building MAVLink
+-- MAVLink dialect: all
+-- MAVLink version: 2.0
+-- CPM: Adding package mavlink@0 (c409cf690454db6d3e004bd14173bc6c7ff1e0ff at /project/source/.cache/CPM/mavlink/c926)
+-- Not enabling format target (clang-format not found)
+-- CPM: Adding package libevents@0 (840a88ea226d4eb0fd4c391ce860317422756435 at /project/source/.cache/CPM/libevents/ff77)
+-- Checking for module 'gstapp'
+--   Package 'gstapp', required by 'virtual:world', not found
+-- Checking for module 'gstcoreelements'
+--   Package 'gstcoreelements', required by 'virtual:world', not found
+-- Checking for module 'gstisomp4'
+--   Package 'gstisomp4', required by 'virtual:world', not found
+-- Checking for module 'gstlibav'
+--   Package 'gstlibav', required by 'virtual:world', not found
+-- Checking for module 'gstmatroska'
+--   Package 'gstmatroska', required by 'virtual:world', not found
+-- Checking for module 'gstmpegtsdemux'
+--   Package 'gstmpegtsdemux', required by 'virtual:world', not found
+-- Checking for module 'gstmultifile'
+--   Package 'gstmultifile', required by 'virtual:world', not found
+-- Checking for module 'gstopengl'
+--   Package 'gstopengl', required by 'virtual:world', not found
+-- Checking for module 'gstopenh264'
+--   Package 'gstopenh264', required by 'virtual:world', not found
+-- Checking for module 'gstplayback'
+--   Package 'gstplayback', required by 'virtual:world', not found
+-- Checking for module 'gstrtp'
+--   Package 'gstrtp', required by 'virtual:world', not found
+-- Checking for module 'gstrtpmanager'
+--   Package 'gstrtpmanager', required by 'virtual:world', not found
+-- Checking for module 'gstrtsp'
+--   Package 'gstrtsp', required by 'virtual:world', not found
+-- Checking for module 'gstsdpelem'
+--   Package 'gstsdpelem', required by 'virtual:world', not found
+-- Checking for module 'gsttcp'
+--   Package 'gsttcp', required by 'virtual:world', not found
+-- Checking for module 'gsttypefindfunctions'
+--   Package 'gsttypefindfunctions', required by 'virtual:world', not found
+-- Checking for module 'gstudp'
+--   Package 'gstudp', required by 'virtual:world', not found
+-- Checking for module 'gstvideoparsersbad'
+--   Package 'gstvideoparsersbad', required by 'virtual:world', not found
+-- Checking for module 'gstvpx'
+--   Package 'gstvpx', required by 'virtual:world', not found
+-- Checking for module 'gstvideoconvertscale'
+--   Package 'gstvideoconvertscale', required by 'virtual:world', not found
+-- Checking for module 'gstvideoconvert'
+--   Package 'gstvideoconvert', required by 'virtual:world', not found
+-- Checking for module 'gstvideoscale'
+--   Package 'gstvideoscale', required by 'virtual:world', not found
+-- Checking for module 'gstnvcodec'
+--   Package 'gstnvcodec', required by 'virtual:world', not found
+-- Checking for module 'gstqsv'
+--   Package 'gstqsv', required by 'virtual:world', not found
+-- Checking for module 'gstva'
+--   Package 'gstva', required by 'virtual:world', not found
+-- Checking for module 'gstvulkan'
+--   Package 'gstvulkan', required by 'virtual:world', not found
+CMake Warning at cmake/GStreamer/Orchestrator.cmake:306 (message):
+  GStreamer: The following plugins are listed in GSTREAMER_PLUGINS but not
+  found in /usr/lib/x86_64-linux-gnu/gstreamer-1.0: qsv;vulkan
+
+  Video features depending on these plugins will not work at runtime.
+Call Stack (most recent call first):
+  src/VideoManager/VideoReceiver/GStreamer/CMakeLists.txt:18 (include)
+
+
+-- QGCGStreamer: version=1.20.3 path=shared root=/usr plugins=23/26 auto_downloaded=FALSE
+-- QGCGStreamer: DMABuf zero-copy GPU path enabled
+-- QGCGStreamer: gst-cuda (gst/cuda/gstcuda.h + cuda.h + gstreamer-cuda-1.0) not found — CUDA GPU path disabled
+-- QGCGStreamer: GLMemory zero-copy GPU path enabled
+-- QGCGStreamer: bin will route GPU path through glupload (gst-gl EGLImage import)
+-- ===========================================================================
+-- 
+-- CMake version in use ......... 3.31.10
+-- 
+-- Configuration
+--   Generator .................. Ninja
+--   Build type ................. Release
+--   Prefix ..................... /project/build/AppDir/usr
+--   Shared libraries ........... OFF
+--   Character type ............. char (UTF-8)
+--   Library name postfix ....... 
+-- 
+--   Build documentation ........ OFF
+--   Build examples ............. OFF
+--   Build fuzzers .............. OFF
+--   Build tests ................ OFF
+--   Build tools (xmlwf) ........ OFF
+--   Build pkg-config file ...... ON
+--   Install files .............. OFF
+-- 
+--   Features
+--     // Advanced options, changes not advised
+--     Attributes info .......... OFF
+--     Context bytes ............ 1024
+--     DTD support .............. ON
+--     General entities ......... ON
+--     Large size ............... OFF
+--     Minimum size ............. OFF
+--     Namespace support ........ ON
+-- 
+--   Entropy sources
+--     getrandom ................ 1
+--     syscall SYS_getrandom .... 1
+--     /dev/random .............. ON
+-- 
+-- ===========================================================================
+-- CPM: Adding package EXPAT@ (R_2_7_5 at /project/source/.cache/CPM/expat/a11c)
+-- CPM: Adding package protozero@1.8.1 (v1.8.1 at /project/source/.cache/CPM/protozero/538c)
+-- CPM: Adding package libosmium@2.23.0 (v2.23.0 at /project/source/.cache/CPM/libosmium/7043)
+-- CPM: Adding package earcut_hpp@0 (f36ced7e50254738c4e5af1a239f5fb7b1094007 at /project/source/.cache/CPM/earcut_hpp/8d68)
+-- QGC: Qt deployment script: /project/build/.qt/deploy_qml_app_QGroundControl_ac8df51d18.cmake
+I: org.mavlink.qgroundcontrol:11: unknown-tag developer
+
+✔ Validation was successful: infos: 1
+-- 
+-- ==================================================================
+-- QGroundControl Build Configuration Summary
+--   Reporting a build problem? Copy this entire block into your issue
+--   at https://github.com/mavlink/qgroundcontrol/issues
+-- ==================================================================
+-- 
+-- Version & Source:
+--   Version:            v5.1.5-6-g34c9f8154
+--   Branch:             rom/v5.1.5_mod-catchy
+--   Commit:             34c9f8154
+--   Working tree:       DIRTY (uncommitted changes present)
+--   Configured at:      2026-12-16 18:37:29 UTC
+-- 
+-- CMake System:
+--   CMake version:      3.31.10
+--   Generator:          Ninja
+--   Make program:       /usr/bin/ninja
+--   Build type:         Release
+--   Source directory:   /project/source
+--   Binary directory:   /project/build
+--   Install prefix:     /project/build/AppDir/usr
+--   Host system:        Linux 6.8.0-149-generic (x86_64)
+--   Target system:      Linux 6.8.0-149-generic (x86_64)
+--   Linux distro:       ubuntu (family: debian)
+--   Toolchain file:     /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6/qt.toolchain.cmake
+--   Prefix path:        /opt/Qt/6.11.1/gcc_64/lib/cmake
+-- 
+-- Compiler & Linker:
+--   C++ compiler:       GNU 12.3.0
+--   Compiler path:      /usr/bin/g++-12
+--   C++ standard:       C++20
+--   Linker:             mold
+--   IPO/LTO:            OFF
+--   Split-DWARF:        OFF
+--   Build cache:        ccache (/usr/bin/ccache)
+--   Hardening:          8 compile + 3 link flag(s), non-Debug
+--   Reproducible paths: ON (stripped from non-Debug binaries)
+-- 
+-- Qt & Python:
+--   Qt version:         6.11.1
+--   Qt location:        /opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6
+--   Python:             /opt/qgc-venv/bin/python
+--   Python version:     3.10.12
+-- 
+-- Application:
+--   Name:               QGroundControl
+--   Version:            v5.1.5-6-g34c9f8154
+--   Description:        Open Source Ground Control App
+--   Organization:       QGroundControl (qgroundcontrol.com)
+--   Package name:       org.mavlink.qgroundcontrol
+--   Settings version:   9
+-- 
+-- Build & Feature Flags:
+--   Stable build                          : ON
+--   Use build caching                     : ON
+--   Use moc caching                       : ON
+--   Unity build                           : OFF
+--   Enable testing                        : OFF
+--   Enable QML debugging                  : OFF
+--   Enable QML linting                    : OFF
+--   Disable serial links                  : OFF
+--   Enable GStreamer video                : ON
+--     GStreamer auto-downloaded           : OFF
+--   Disable APM plugin factory            : OFF
+--   Disable PX4 plugin factory            : OFF
+--   Enable code coverage                  : OFF
+--   Enable AddressSanitizer               : OFF
+--   Enable UndefinedBehaviorSanitizer     : OFF
+--   Enable ThreadSanitizer                : OFF
+--   Enable MemorySanitizer                : OFF
+--   Enable clang-tidy                     : OFF
+--   Warnings as errors                    : ON
+--   Security hardening                    : ON
+--   Reproducible build paths              : ON
+--   Verbose configure output              : OFF
+--   Git submodule update                  : OFF
+-- 
+-- External Dependencies:
+--   MAVLink repo:       https://github.com/mavlink/mavlink.git
+--   MAVLink tag:        c409cf690454db6d3e004bd14173bc6c7ff1e0ff
+--   CPM cache:          /project/source/.cache/CPM
+--   Link job pool:      2 parallel jobs
+--   QML output dir:     /project/build/qml
+--   Valgrind:           /usr/bin/valgrind
+--   Valgrind timeout:   20x
+-- 
+-- Linux Platform:
+--   AppImage:           Enabled
+-- 
+-- ==================================================================
+-- 
+-- Configuring done (3.6s)
+-- Generating done (0.8s)
+-- Build files have been written to: /project/build
+===== 03. VERIFY LINKER COMMAND =====
+src/Toolbar/CMakeFiles/ToolbarModule_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_Toolbar_init.cpp.o
+src/Toolbar/CMakeFiles/ToolbarModule_resources_2.dir/./.qt/rcc/qrc_ToolbarModule_raw_qml_0_init.cpp.o
+-Wl,--push-state,--whole-archive
+Release/lib/libToolbarModule.a
+-Wl,--pop-state
+===== 04. BUILD =====
+[0/2] Re-checking globbed directories...
+[1/1275] Automatic MOC and UIC for target PX4FirmwareModule
+[2/1274] Automatic MOC and UIC for target AutoPilotPluginsCommonModule
+[3/1273] Automatic MOC and UIC for target QGroundControlModule
+[4/1272] Automatic MOC and UIC for target AnalyzeViewModule
+[5/1271] Automatic MOC and UIC for target LogViewerModule
+[6/1270] Automatic MOC and UIC for target FactControlsModule
+[7/1269] Automatic MOC and UIC for target APMFirmwareModule
+[8/1268] Automatic MOC and UIC for target FlyViewModule
+[9/1267] Automatic MOC and UIC for target AutoPilotPluginsAPMModule
+[10/1266] Automatic MOC and UIC for target AutoPilotPluginsPX4Module
+[11/1265] Automatic MOC and UIC for target FlightMapModule
+[12/1264] Automatic MOC and UIC for target GPSNTRIPModule
+[13/1263] Running AUTOMOC file extraction for target PX4FirmwareModule
+[14/1253] Running AUTOMOC file extraction for target AutoPilotPluginsCommonModule
+[15/1235] Running AUTOMOC file extraction for target QGroundControlModule
+[16/1227] Running AUTOMOC file extraction for target AnalyzeViewModule
+[17/1205] Automatic MOC and UIC for target px4-gpsdrivers
+[18/1204] Running AUTOMOC file extraction for target LogViewerModule
+[19/1186] Running AUTOMOC file extraction for target FactControlsModule
+[20/1148] Running AUTOMOC file extraction for target APMFirmwareModule
+[21/1136] Running AUTOMOC file extraction for target FlyViewModule
+[22/1014] Running AUTOMOC file extraction for target AutoPilotPluginsAPMModule
+[23/922] Running AUTOMOC file extraction for target AutoPilotPluginsPX4Module
+[24/838] Running AUTOMOC file extraction for target FlightMapModule
+[25/774] Running AUTOMOC file extraction for target GPSNTRIPModule
+[26/764] Automatic MOC and UIC for target QGCLoggingplugin_init
+[27/763] Automatic MOC and UIC for target QGCCompressionplugin_init
+[28/762] Automatic MOC and UIC for target GeoTagModule
+[29/761] Automatic MOC and UIC for target zlibstatic
+[30/759] Automatic MOC and UIC for target liblzma
+[31/757] Automatic MOC and UIC for target libgnu
+[32/756] Automatic MOC and UIC for target libzstd_static
+[33/754] Automatic MOC and UIC for target QGCDatabase
+[34/752] Running AUTOMOC file extraction for target QGCLoggingplugin_init
+[35/751] Running AUTOMOC file extraction for target QGCCompressionplugin_init
+[36/750] Running AUTOMOC file extraction for target GeoTagModule
+[37/744] Automatic MOC and UIC for target QGCFormat
+[38/742] Automatic MOC and UIC for target shp
+[39/740] Running AUTOMOC file extraction for target QGCDatabase
+[40/739] Automatic MOC and UIC for target QGCMath
+[41/737] Running AUTOMOC file extraction for target QGCFormat
+[42/736] Automatic MOC and UIC for target GeographicLib_STATIC
+[43/734] Running AUTOMOC file extraction for target QGCMath
+[44/733] Automatic MOC and UIC for target QGCLogManagerplugin_init
+[45/732] Automatic MOC and UIC for target QGCGeoFormatsplugin_init
+[46/731] Automatic MOC and UIC for target archive_static
+[47/729] Automatic MOC and UIC for target exif
+[48/728] Automatic MOC and UIC for target ulog_cpp
+[49/726] Automatic MOC and UIC for target libevents_parser
+[50/724] Running AUTOMOC file extraction for target QGCLogManagerplugin_init
+[51/723] Automatic MOC and UIC for target libevents_health_and_arming_checks
+[52/721] Automatic MOC and UIC for target QGroundControlControlsModule
+[53/720] Automatic MOC and UIC for target PlanViewModule
+[54/719] Automatic MOC and UIC for target FirstRunPromptDialogsModule
+[55/718] Running AUTOMOC file extraction for target QGCGeoFormatsplugin_init
+[56/717] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-byte-order.c.o
+[57/717] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-data.c.o
+[58/717] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-format.c.o
+[59/717] Automatic MOC and UIC for target VehicleSetupModule
+[60/716] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-content.c.o
+[61/716] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-loader.c.o
+[62/716] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-log.c.o
+[63/716] Automatic MOC and UIC for target Viewer3DModuleplugin_init
+[64/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-entry.c.o
+[65/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-ifd.c.o
+[66/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-mem.c.o
+[67/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-mnote-data.c.o
+[68/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-tag.c.o
+[69/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/exif-utils.c.o
+[70/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/canon/exif-mnote-data-canon.c.o
+[71/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/canon/mnote-canon-entry.c.o
+[72/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/canon/mnote-canon-tag.c.o
+[73/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/fuji/exif-mnote-data-fuji.c.o
+[74/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/fuji/mnote-fuji-entry.c.o
+[75/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/olympus/exif-mnote-data-olympus.c.o
+[76/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/olympus/mnote-olympus-entry.c.o
+[77/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/olympus/mnote-olympus-tag.c.o
+[78/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/fuji/mnote-fuji-tag.c.o
+[79/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/pentax/exif-mnote-data-pentax.c.o
+[80/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/pentax/mnote-pentax-entry.c.o
+[81/715] Building C object src/Utilities/Parsing/CMakeFiles/exif.dir/__/__/__/.cache/CPM/libexif/4d0f/libexif/pentax/mnote-pentax-tag.c.o
+[82/715] Running AUTOMOC file extraction for target PlanViewModule
+[83/623] Running AUTOMOC file extraction for target QGroundControlControlsModule
+[84/423] Running AUTOMOC file extraction for target FirstRunPromptDialogsModule
+[85/415] Running AUTOMOC file extraction for target VehicleSetupModule
+[86/387] Running AUTOMOC file extraction for target Viewer3DModuleplugin_init
+[87/386] Automatic MOC and UIC for target QGCLocation_init
+[88/385] Automatic MOC and UIC for target expat
+[89/383] Running AUTOMOC file extraction for target QGCLocation_init
+[90/382] Linking CXX static library Release/lib/libexif.a
+[91/382] Automatic MOC and UIC for target QGCLoggingplugin
+[92/381] Automatic MOC and UIC for target QGCLogging
+[93/381] Running AUTOMOC file extraction for target QGCLogging
+[94/381] Running moc --collect-json for target QGCLogging
+[95/379] Building CXX object src/Utilities/Logging/CMakeFiles/QGCLoggingplugin.dir/QGCLoggingplugin_QGroundControl_LoggingPlugin.cpp.o
+[96/379] Automatic MOC and UIC for target ToolbarModule
+[97/379] Running AUTOMOC file extraction for target ToolbarModule
+[98/379] Running moc --collect-json for target ToolbarModule
+[99/319] Building CXX object src/Toolbar/CMakeFiles/ToolbarModule.dir/ToolbarModule_autogen/mocs_compilation.cpp.o
+[100/319] Linking CXX static library Release/lib/libToolbarModule.a
+[101/319] Building CXX object src/Utilities/Logging/CMakeFiles/QGCLogging.dir/QGCLogging_autogen/mocs_compilation.cpp.o
+[102/319] Linking CXX static library Release/lib/libQGCLogging.a
+[103/319] Linking CXX static library qml/QGroundControl/Logging/libQGCLoggingplugin.a
+[104/319] Automatic MOC and UIC for target QGCGeoMath
+[105/317] Automatic MOC and UIC for target QGCSDL
+[106/315] Automatic MOC and UIC for target QGCGStreamer
+[107/313] Running AUTOMOC file extraction for target QGCGeoMath
+[108/312] Running AUTOMOC file extraction for target QGCSDL
+[109/311] Running AUTOMOC file extraction for target QGCGStreamer
+[110/310] Automatic MOC and UIC for target QGCSensors
+[111/310] Automatic MOC and UIC for target QGCCompressionplugin
+[112/309] Running AUTOMOC file extraction for target QGCSensors
+[113/309] Automatic MOC and UIC for target QGCGeoFormatsplugin
+[114/308] Automatic MOC and UIC for target QGCLogManagerplugin
+[115/307] Running moc --collect-json for target QGCSensors
+[116/307] Automatic MOC and UIC for target Viewer3DModuleplugin
+[117/306] Automatic MOC and UIC for target QGCAudio
+[118/306] Automatic MOC and UIC for target QGCFileSystem
+[119/306] Running AUTOMOC file extraction for target QGCAudio
+[120/306] Running AUTOMOC file extraction for target QGCFileSystem
+[121/306] Automatic MOC and UIC for target Osm3D
+[122/306] Running moc --collect-json for target QGCAudio
+[123/306] Running AUTOMOC file extraction for target Osm3D
+[124/306] Running moc --collect-json for target QGCFileSystem
+[125/306] Running moc --collect-json for target Osm3D
+[126/306] Building CXX object src/Viewer3D/Providers/Osm/CMakeFiles/Osm3D.dir/Osm3D_autogen/mocs_compilation.cpp.o
+[127/306] Automatic MOC and UIC for target Viewer3DModule
+[128/306] Running AUTOMOC file extraction for target Viewer3DModule
+[129/306] Linking CXX static library Release/lib/libOsm3D.a
+[130/306] Running moc --collect-json for target Viewer3DModule
+[131/286] Building CXX object src/Viewer3D/CMakeFiles/Viewer3DModuleplugin.dir/Viewer3DModuleplugin_QGroundControl_Viewer3DPlugin.cpp.o
+[132/286] Building CXX object src/Utilities/Sensors/CMakeFiles/QGCSensors.dir/QGCSensors_autogen/mocs_compilation.cpp.o
+[133/286] Linking CXX static library Release/lib/libQGCSensors.a
+[134/286] Building CXX object src/Viewer3D/CMakeFiles/Viewer3DModule.dir/Viewer3DModule_autogen/mocs_compilation.cpp.o
+[135/286] Building CXX object src/Utilities/Audio/CMakeFiles/QGCAudio.dir/QGCAudio_autogen/mocs_compilation.cpp.o
+[136/286] Linking CXX static library Release/lib/libQGCAudio.a
+[137/286] Building CXX object src/Utilities/FileSystem/CMakeFiles/QGCFileSystem.dir/QGCFileSystem_autogen/mocs_compilation.cpp.o
+[138/286] Linking CXX static library Release/lib/libQGCFileSystem.a
+[139/286] Linking CXX static library Release/lib/libViewer3DModule.a
+[140/286] Linking CXX static library qml/QGroundControl/Viewer3D/libViewer3DModuleplugin.a
+[141/286] Automatic MOC and UIC for target QGCCompression
+[142/286] Running AUTOMOC file extraction for target QGCCompression
+[143/286] Running moc --collect-json for target QGCCompression
+[144/284] Automatic MOC and UIC for target QGCLogManager
+[145/284] Building CXX object src/Utilities/Compression/CMakeFiles/QGCCompressionplugin.dir/QGCCompressionplugin_QGroundControl_CompressionPlugin.cpp.o
+[146/284] Running AUTOMOC file extraction for target QGCLogManager
+[147/284] Running moc --collect-json for target QGCLogManager
+[148/280] Building CXX object src/LogManager/CMakeFiles/QGCLogManagerplugin.dir/QGCLogManagerplugin_QGroundControl_LogManagerPlugin.cpp.o
+[149/280] Building CXX object src/Utilities/Compression/CMakeFiles/QGCCompression.dir/QGCCompression_autogen/mocs_compilation.cpp.o
+[150/280] Linking CXX static library Release/lib/libQGCCompression.a
+[151/280] Building CXX object src/LogManager/CMakeFiles/QGCLogManager.dir/QGCLogManager_autogen/mocs_compilation.cpp.o
+[152/280] Linking CXX static library qml/QGroundControl/Compression/libQGCCompressionplugin.a
+[153/280] Automatic MOC and UIC for target QGCParsing
+[154/279] Running AUTOMOC file extraction for target QGCParsing
+[155/278] Linking CXX static library Release/lib/libQGCLogManager.a
+[156/278] Linking CXX static library qml/QGroundControl/LogManager/libQGCLogManagerplugin.a
+[157/278] Automatic MOC and UIC for target AppSettingsModule
+[158/277] Running AUTOMOC file extraction for target AppSettingsModule
+[159/187] Building CXX object src/Utilities/Parsing/CMakeFiles/QGCParsing.dir/Exif/ExifUtility.cc.o
+[160/187] Automatic MOC and UIC for target QGCNetwork
+[161/187] Running AUTOMOC file extraction for target QGCNetwork
+[162/187] Running moc --collect-json for target QGCNetwork
+[163/187] Linking CXX static library Release/lib/libQGCParsing.a
+[164/187] Building CXX object src/Utilities/Network/CMakeFiles/QGCNetwork.dir/QGCNetwork_autogen/mocs_compilation.cpp.o
+[165/187] Automatic MOC and UIC for target QGCGeoFormats
+[166/187] Linking CXX static library Release/lib/libQGCNetwork.a
+[167/187] Running AUTOMOC file extraction for target QGCGeoFormats
+[168/187] Running moc --collect-json for target QGCGeoFormats
+[169/185] Building CXX object src/Utilities/Geo/Formats/CMakeFiles/QGCGeoFormatsplugin.dir/QGCGeoFormatsplugin_QGroundControl_GeoPlugin.cpp.o
+[170/185] Automatic MOC and UIC for target QGCLocation
+[171/185] Running AUTOMOC file extraction for target QGCLocation
+[172/185] Running moc --collect-json for target QGCLocation
+[173/185] Building CXX object src/Utilities/Geo/Formats/CMakeFiles/QGCGeoFormats.dir/QGCGeoFormats_autogen/mocs_compilation.cpp.o
+[174/185] Linking CXX static library Release/lib/libQGCGeoFormats.a
+[175/185] Linking CXX static library qml/QGroundControl/Geo/libQGCGeoFormatsplugin.a
+[176/185] Building CXX object src/QtLocationPlugin/CMakeFiles/QGCLocation.dir/QGCLocation_autogen/mocs_compilation.cpp.o
+[177/185] Linking CXX static library Release/lib/libQGCLocation.a
+[178/185] Automatic MOC and UIC for target QGroundControl
+[179/185] Running AUTOMOC file extraction for target QGroundControl
+[180/185] Running moc --collect-json for target QGroundControl
+[181/183] Building CXX object CMakeFiles/QGroundControl.dir/src/AnalyzeView/GeoTag/ExifParser.cc.o
+[182/183] Building CXX object CMakeFiles/QGroundControl.dir/QGroundControl_autogen/mocs_compilation.cpp.o
+[183/183] Linking CXX executable Release/QGroundControl
+===== 05. VERIFY REGISTRATION =====
+0000000002dda350 T qml_register_types_QGroundControl_Toolbar()
+===== 06. VERIFY CONTROLLER =====
+00000000034c5ac0 D BynCatchController::staticMetaObject
+===== ALL BUILD CHECKS PASSED =====

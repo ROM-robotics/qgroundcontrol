@@ -130,6 +130,19 @@ find build -type f -name '*.AppImage'
 ```text
 build/QGroundControl-x86_64.AppImage
 ```
+#### packaging အဆင်မပြေရင်
+```
+wget -L -O build/type2-runtime-x86_64 \
+  https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64
+chmod +x build/type2-runtime-x86_64
+
+docker run --rm \
+  --cap-add SYS_ADMIN --device /dev/fuse --security-opt apparmor:unconfined \
+  --entrypoint /bin/bash \
+  -v "$PWD:/project/source" -v "$PWD/build:/project/build" \
+  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  -lc '/project/build/tools/appimagetool-x86_64.AppImage --runtime-file /project/build/type2-runtime-x86_64 --no-appstream /project/build/AppDir /project/build/QGroundControl-x86_64.AppImage'
+```
 
 ### ၄.၁ ။ `QGroundControl Daily` ပေါ်နေရင်
 

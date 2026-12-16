@@ -1940,12 +1940,16 @@ Vehicle::guidedModeChangeEquivalentAirspeedMetersSecond(double airspeed)
     _firmwarePlugin->guidedModeChangeEquivalentAirspeedMetersSecond(this, airspeed);
 }
 
-void Vehicle::guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, double amslAltitude)
+void Vehicle::guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, double amslAltitude, double orbits, double velocityMps)
 {
     if (!_vehicleSupports->orbitMode()) {
         QGC::showAppMessage(QStringLiteral("Orbit mode not supported by Vehicle."));
         return;
     }
+
+    const float orbitsParam = qIsNaN(orbits) ? static_cast<float>(qQNaN()) : static_cast<float>(orbits);
+    const float velocityParam = qIsNaN(velocityMps) ? static_cast<float>(qQNaN()) : static_cast<float>(velocityMps);
+
     if (capabilityBits() & MAV_PROTOCOL_CAPABILITY_COMMAND_INT) {
         sendMavCommandInt(
                     defaultComponentId(),
@@ -1953,9 +1957,9 @@ void Vehicle::guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, 
                     MAV_FRAME_GLOBAL,
                     true,                           // show error if fails
                     static_cast<float>(radius),
-                    static_cast<float>(qQNaN()),    // Use default velocity
+                    velocityParam,                  // Velocity (m/s), NaN = default
                     static_cast<float>(ORBIT_YAW_BEHAVIOUR_UNCHANGED),       // Use current or vehicle default yaw behavior
-                    static_cast<float>(qQNaN()),    // Use vehicle default num of orbits behavior
+                    orbitsParam,                    // Number of orbits (NaN = default)
                     centerCoord.latitude(), centerCoord.longitude(), static_cast<float>(amslAltitude));
     } else {
         sendMavCommand(
@@ -1963,9 +1967,9 @@ void Vehicle::guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, 
                     MAV_CMD_DO_ORBIT,
                     true,                           // show error if fails
                     static_cast<float>(radius),
-                    static_cast<float>(qQNaN()),    // Use default velocity
+                    velocityParam,                  // Velocity (m/s), NaN = default
                     static_cast<float>(ORBIT_YAW_BEHAVIOUR_UNCHANGED),       // Use current or vehicle default yaw behavior
-                    static_cast<float>(qQNaN()),    // Use vehicle default num of orbits behavior
+                    orbitsParam,                    // Number of orbits (NaN = default)
                     static_cast<float>(centerCoord.latitude()),
                     static_cast<float>(centerCoord.longitude()),
                     static_cast<float>(amslAltitude));

@@ -1,0 +1,214 @@
+========================================
+ QGroundControl Build Diagnosis
+========================================
+
+=== 01. SYSTEM INFORMATION ===
+Linux mi 6.8.0-149-generic #149~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Wed Oct 28 20:58:45 UTC  x86_64 x86_64 x86_64 GNU/Linux
+cmake version 3.22.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+v5.1.5-6-g34c9f8154
+
+=== 02. BUILD CONFIGURATION ===
+CMAKE_BUILD_TYPE:STRING=Release
+CMAKE_CXX_COMPILER:FILEPATH=/usr/bin/g++-12
+CMAKE_PROJECT_NAME:STATIC=QGroundControl
+Qt6_DIR:PATH=/opt/Qt/6.11.1/gcc_64/lib/cmake/Qt6
+CMAKE_GENERATOR:INTERNAL=Ninja
+CMAKE_HOME_DIRECTORY:INTERNAL=/project/source
+
+=== 03. EXECUTABLE DISCOVERY ===
+build/_CPack_Packages/Linux/DEB/QGroundControl-5.1.5-/ALL_COMPONENTS_IN_ONE/usr/bin/QGroundControl: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d575daf716aa07048c8c6fd64f58cf2bd5a783b2, for GNU/Linux 3.2.0, not stripped
+build/AppDir/usr/bin/QGroundControl: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d575daf716aa07048c8c6fd64f58cf2bd5a783b2, for GNU/Linux 3.2.0, not stripped
+build/Release/QGroundControl: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d575daf716aa07048c8c6fd64f58cf2bd5a783b2, for GNU/Linux 3.2.0, not stripped
+build/QGroundControl-x86_64.AppImage: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=ef655b05ac26feebfd3bc24ec7ccb30389cefc33, stripped
+
+=== 04. EXECUTABLE SYMBOL CHECK ===
+
+--- Executable: build/_CPack_Packages/Linux/DEB/QGroundControl-5.1.5-/ALL_COMPONENTS_IN_ONE/usr/bin/QGroundControl ---
+build/_CPack_Packages/Linux/DEB/QGroundControl-5.1.5-/ALL_COMPONENTS_IN_ONE/usr/bin/QGroundControl: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d575daf716aa07048c8c6fd64f58cf2bd5a783b2, for GNU/Linux 3.2.0, not stripped
+Modified: 2026-12-17 00:25:12.000000000 +0630 | Size: 59226688 bytes
+--- Symbol Table ---
+  [ 8] .dynsym           DYNSYM           00000000001726b0  001726b0
+  [39] .symtab           SYMTAB           0000000000000000  03737000
+--- BynCatch / Registration Symbols ---
+--- Embedded Strings ---
+
+--- Executable: build/AppDir/usr/bin/QGroundControl ---
+build/AppDir/usr/bin/QGroundControl: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d575daf716aa07048c8c6fd64f58cf2bd5a783b2, for GNU/Linux 3.2.0, not stripped
+Modified: 2026-12-17 00:25:44.234431040 +0630 | Size: 59226688 bytes
+--- Symbol Table ---
+  [ 8] .dynsym           DYNSYM           00000000001726b0  001726b0
+  [39] .symtab           SYMTAB           0000000000000000  03737000
+--- BynCatch / Registration Symbols ---
+--- Embedded Strings ---
+
+--- Executable: build/Release/QGroundControl ---
+build/Release/QGroundControl: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=d575daf716aa07048c8c6fd64f58cf2bd5a783b2, for GNU/Linux 3.2.0, not stripped
+Modified: 2026-12-17 00:25:12.123168752 +0630 | Size: 59226688 bytes
+--- Symbol Table ---
+  [ 8] .dynsym           DYNSYM           00000000001726b0  001726b0
+  [39] .symtab           SYMTAB           0000000000000000  03737000
+--- BynCatch / Registration Symbols ---
+--- Embedded Strings ---
+
+--- Executable: build/QGroundControl-x86_64.AppImage ---
+build/QGroundControl-x86_64.AppImage: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), static-pie linked, BuildID[sha1]=ef655b05ac26feebfd3bc24ec7ccb30389cefc33, stripped
+Modified: 2026-12-17 00:25:55.029850639 +0630 | Size: 177998328 bytes
+--- Symbol Table ---
+  [ 5] .dynsym           DYNSYM           0000000000000850  00000850
+--- BynCatch / Registration Symbols ---
+nm: build/QGroundControl-x86_64.AppImage: no symbols
+--- Embedded Strings ---
+
+=== 05. STATIC LIBRARY CHECK ===
+
+--- Library: build/Release/lib/libToolbarModule.a ---
+build/Release/lib/libToolbarModule.a: current ar archive
+Modified: 2026-12-17 00:25:07.810997521 +0630 | Size: 7497618 bytes
+--- Archive Members ---
+mocs_compilation.cpp.o
+toolbarmodule_qmltyperegistrations.cpp.o
+BynCatchController.cc.o
+--- Registration Symbols ---
+0000000000000000 D BynCatchController::staticMetaObject
+0000000000000000 T qml_register_types_QGroundControl_Toolbar()
+
+=== 06. GENERATED REGISTRATION CODE ===
+build/src/Toolbar/toolbarmodule_qmltyperegistrations.cpp
+/****************************************************************************
+** Generated QML type registration code
+**
+** WARNING! All changes made in this file will be lost!
+*****************************************************************************/
+
+#include <QtQml/qqml.h>
+#include <QtQml/qqmlmoduleregistration.h>
+
+#if __has_include(<BynCatchController.h>)
+#  include <BynCatchController.h>
+#endif
+
+
+#if !defined(QT_STATIC)
+#define Q_QMLTYPE_EXPORT Q_DECL_EXPORT
+#else
+#define Q_QMLTYPE_EXPORT
+#endif
+Q_QMLTYPE_EXPORT void qml_register_types_QGroundControl_Toolbar()
+{
+    QT_WARNING_PUSH QT_WARNING_DISABLE_DEPRECATED
+    qmlRegisterTypesAndRevisions<BynCatchController>("QGroundControl.Toolbar", 1);
+    QT_WARNING_POP
+    qmlRegisterModule("QGroundControl.Toolbar", 1, 0);
+}
+
+static const QQmlModuleRegistration qGroundControlToolbarRegistration("QGroundControl.Toolbar", qml_register_types_QGroundControl_Toolbar);
+
+=== 07. QML MODULE DEFINITION ===
+build/qml/QGroundControl/Toolbar/qmldir
+module QGroundControl.Toolbar
+typeinfo ToolbarModule.qmltypes
+prefer :/qml/QGroundControl/Toolbar/
+ArmedIndicator 1.0 ArmedIndicator.qml
+BatteryIndicator 1.0 BatteryIndicator.qml
+EscIndicator 1.0 EscIndicator.qml
+EscIndicatorPage 1.0 EscIndicatorPage.qml
+FlightModeIndicator 1.0 FlightModeIndicator.qml
+FlightModeMenuIndicator 1.0 FlightModeMenuIndicator.qml
+FlyViewToolBar 1.0 FlyViewToolBar.qml
+FlyViewToolBarIndicators 1.0 FlyViewToolBarIndicators.qml
+GCSControlIndicator 1.0 GCSControlIndicator.qml
+GimbalIndicator 1.0 GimbalIndicator.qml
+GPSIndicator 1.0 GPSIndicator.qml
+GPSIndicatorPage 1.0 GPSIndicatorPage.qml
+GPSResilienceIndicator 1.0 GPSResilienceIndicator.qml
+JoystickIndicator 1.0 JoystickIndicator.qml
+MainStatusIndicator 1.0 MainStatusIndicator.qml
+MainStatusIndicatorOfflinePage 1.0 MainStatusIndicatorOfflinePage.qml
+ModeIndicator 1.0 ModeIndicator.qml
+MultiVehicleSelector 1.0 MultiVehicleSelector.qml
+ParameterDownloadProgress 1.0 ParameterDownloadProgress.qml
+PlanViewToolBar 1.0 PlanViewToolBar.qml
+RCRSSIIndicator 1.0 RCRSSIIndicator.qml
+RemoteIDIndicator 1.0 RemoteIDIndicator.qml
+RemoteIDIndicatorPage 1.0 RemoteIDIndicatorPage.qml
+RTKGPSIndicator 1.0 RTKGPSIndicator.qml
+SelectViewDropdown 1.0 SelectViewDropdown.qml
+SignalStrength 1.0 SignalStrength.qml
+TelemetryRSSIIndicator 1.0 TelemetryRSSIIndicator.qml
+VehicleGPSIndicator 1.0 VehicleGPSIndicator.qml
+VehicleMessageList 1.0 VehicleMessageList.qml
+
+
+=== 08. QML TYPE EXPORT ===
+5-//
+6-// This file was auto-generated by qmltyperegistrar.
+7-
+8-Module {
+9-    Component {
+10:        file: "BynCatchController.h"
+11-        lineNumber: 9
+12:        name: "BynCatchController"
+13-        accessSemantics: "reference"
+14-        prototype: "QObject"
+15:        exports: ["QGroundControl.Toolbar/BynCatchController 1.0"]
+16-        exportMetaObjectRevisions: [256]
+17-        Property {
+18-            name: "activeVehicle"
+19-            type: "QObject"
+20-            isPointer: true
+21-            read: "activeVehicle"
+22-            write: "setActiveVehicle"
+23-            notify: "activeVehicleChanged"
+24-            index: 0
+25-            lineNumber: 14
+
+=== 09. QML IMPORTS ===
+--- src/Toolbar/FlightModeIndicator.qml ---
+1:import QtQuick
+2:import QtQuick.Controls
+3:import QtQuick.Layouts
+5:import QGroundControl
+6:import QGroundControl.Controls
+7:import QGroundControl.FactControls
+9:import QGroundControl
+10:import QGroundControl.Controls
+11:import QGroundControl.FactControls
+12:import QGroundControl.Toolbar
+29:    BynCatchController {
+--- src/Toolbar/FlightModeMenuIndicator.qml ---
+1:import QtQuick
+2:import QtQuick.Controls
+3:import QtQuick.Layouts
+5:import QGroundControl
+6:import QGroundControl.Controls
+7:import QGroundControl.FactControls
+9:import QGroundControl.Toolbar
+19:    BynCatchController {
+
+=== 10. CMAKE LINK CONFIGURATION ===
+139-        FlyViewModule
+140-        FlightMapModule
+141-        PlanViewModule
+142-        QGroundControlControlsModule
+143-        QGroundControlModule
+144:        ToolbarModule
+145-        VehicleSetupModule
+146-)
+147-
+148-# ----------------------------------------------------------------------------
+149-# Optional/Conditional Modules
+
+=== 11. BUILD LINKER CONFIGURATION ===
+4113:  LINK_LIBRARIES = -Wl,-rpath,/opt/Qt/6.11.1/gcc_64/lib:  src/AnalyzeView/GeoTag/CMakeFiles/GeoTagModule_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_AnalyzeView_GeoTag_init.cpp.o  src/AnalyzeView/GeoTag/CMakeFiles/GeoTagModule_resources_2.dir/./.qt/rcc/qrc_GeoTagModule_raw_qml_0_init.cpp.o  src/AnalyzeView/GeoTag/CMakeFiles/GeoTagModule_resources_3.dir/./.qt/rcc/qrc_GeoTagModule_raw_res_0_init.cpp.o  src/AnalyzeView/LogViewer/CMakeFiles/LogViewerModule_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_LogViewer_init.cpp.o  src/AnalyzeView/LogViewer/CMakeFiles/LogViewerModule_resources_2.dir/./.qt/rcc/qrc_LogViewerModule_raw_qml_0_init.cpp.o  src/FirmwarePlugin/APM/CMakeFiles/APMFirmwareModule_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_FirmwarePlugin_APM_init.cpp.o  src/FirmwarePlugin/APM/CMakeFiles/APMFirmwareModule_resources_2.dir/./.qt/rcc/qrc_APMFirmwareModule_raw_qml_0_init.cpp.o  src/FirmwarePlugin/PX4/CMakeFiles/PX4FirmwareModule_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_FirmwarePlugin_PX4_init.cpp.o  src/FirmwarePlugin/PX4/CMakeFiles/PX4FirmwareModule_resources_2.dir/./.qt/rcc/qrc_PX4FirmwareModule_raw_qml_0_init.cpp.o  src/GPS/NTRIP/CMakeFiles/GPSNTRIPModule_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_GPS_NTRIP_init.cpp.o  src/GPS/NTRIP/CMakeFiles/GPSNTRIPModule_resources_2.dir/./.qt/rcc/qrc_GPSNTRIPModule_raw_qml_0_init.cpp.o  src/Utilities/Logging/CMakeFiles/QGCLogging_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_Logging_init.cpp.o  src/Utilities/Compression/CMakeFiles/QGCCompression_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_Compression_init.cpp.o  src/Utilities/Geo/Formats/CMakeFiles/QGCGeoFormats_resources_1.dir/./.qt/rcc/qrc_qmake_QGroundControl_Geo_init.cpp.o  src/Utilities/Geo/Formats/CMakeFiles/QGCGeoFormats_resources_2.dir/./.qt/rcc/qrc_kml_schema_init.cpp.o  src/Utilities/SDL/CMakeFiles/QGCSDL_resources_1.dir/./.qt/rcc/qrc_qgcresources_sdl_init.cpp.o  src/LogManager/CMakeFiles/QGCLogManager_resour
+
+=== 12. APPIMAGE DISCOVERY ===
+./build/tools/linuxdeploy-x86_64.AppImage | Modified: 2026-12-17 00:21:19.009067586 +0630 | Size: 19421688 bytes
+./build/tools/appimagetool-x86_64.AppImage | Modified: 2026-12-17 00:21:36.251892184 +0630 | Size: 15092216 bytes
+./build/tools/appimagelint-x86_64.AppImage | Modified: 2026-12-17 00:23:13.738286974 +0630 | Size: 127007224 bytes
+./build/QGroundControl-x86_64.AppImage | Modified: 2026-12-17 00:25:55.029850639 +0630 | Size: 177998328 bytes
+
+========================================
+ DIAGNOSIS COMPLETED
+========================================

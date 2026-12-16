@@ -6,6 +6,10 @@ import QGroundControl
 import QGroundControl.Controls
 import QGroundControl.FactControls
 
+import QGroundControl
+import QGroundControl.Controls
+import QGroundControl.FactControls
+
 Item {
     id:                     control
     Layout.preferredWidth:  mainLayout.width
@@ -21,6 +25,20 @@ Item {
     property bool _isVTOL:          activeVehicle ? activeVehicle.vtol : false
     property bool _vtolInFWDFlight: activeVehicle ? activeVehicle.vtolInFwdFlight : false
     property var  _vehicleInAir:    activeVehicle ? activeVehicle.flying || activeVehicle.landing : false
+    BynCatchController {
+        id: bynCatch
+        activeVehicle: control.activeVehicle
+    }
+
+    QGCLabel {
+        anchors.left:           mainLayout.right
+        anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
+        anchors.verticalCenter: parent.verticalCenter
+        text:                   bynCatch.running ? qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns) : ""
+        color:                  qgcPal.text
+        font.pointSize:         ScreenTools.smallFontPointSize
+        visible:                bynCatch.running
+    }
 
     QGCPalette { id: qgcPal }
 
@@ -171,13 +189,19 @@ Item {
                         text:               modelData
                         delay:              flightModeSettings.requireModeChangeConfirmation.rawValue ? defaultDelay : 0
                         Layout.fillWidth:   true
+                        enabled: {
+                            if (editMode || modelData !== "BYN Catch") {
+                                return true
+                            }
+                            return bynCatch.canActivate()
+                        }
 
                         onActivated: {
                             if (editMode) {
                                 parent.children[1].toggle()
                                 parent.children[1].clicked()
                             } else if (modelData === "BYN Catch") {
-                                QGroundControl.showMessageDialog(mainWindow, qsTr("BYN Catch"), qsTr("Catchy Activated"))
+                                bynCatch.start()
                                 mainWindow.closeIndicatorDrawer()
                             } else {
                                 //var controller = globals.guidedControllerFlyView
