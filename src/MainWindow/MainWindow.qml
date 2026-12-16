@@ -17,7 +17,7 @@ import QGroundControl.Toolbar
 ApplicationWindow {
     id:         mainWindow
     visible:    true
-    title:      qsTr("B Y N T E C   QGC   S t a t i o n")
+    title:      qsTr("B Y N T E C   QGC   S t a t i o n   C A T C H Y   v e r s i o n")
     // The special casing for android prevents white bars from showing up on the edges of the screen with newer android versions
     flags:      Qt.Window | (ScreenTools.isAndroid ? Qt.ExpandedClientAreaHint | Qt.NoTitleBarBackgroundHint : 0)
 
