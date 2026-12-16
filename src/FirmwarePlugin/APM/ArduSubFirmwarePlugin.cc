@@ -106,6 +106,7 @@ ArduSubFirmwarePlugin::ArduSubFirmwarePlugin(QObject *parent)
         { APMSubMode::POSHOLD           , _posHoldFlightMode        },
         { APMSubMode::MOTORDETECTION    , _motorDetectionFlightMode },
         { APMSubMode::SURFTRAK          , _surftrakFlightMode       },
+        { APMSubMode::GUIDED            , tr("BYN Catch")           }, // UI placeholder (reuses GUIDED custom mode id)
     });
 
     static FlightModeList availableFlightModes = {
@@ -121,6 +122,7 @@ ArduSubFirmwarePlugin::ArduSubFirmwarePlugin(QObject *parent)
         { _posHoldFlightMode        , APMSubMode::POSHOLD           , true , true },
         { _motorDetectionFlightMode , APMSubMode::MOTORDETECTION    , false, true },
         { _surftrakFlightMode       , APMSubMode::SURFTRAK          , true , true },
+        { tr("BYN Catch")           , APMSubMode::GUIDED            , true , false}, // UI-only placeholder
     };
     updateAvailableFlightModes(availableFlightModes);
 

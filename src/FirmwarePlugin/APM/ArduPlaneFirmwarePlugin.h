@@ -81,6 +81,7 @@ protected:
     const QString _thermalFlightMode = tr("Thermal");
     const QString _loiter2qlandFlightMode = tr("Loiter to QLand");
     const QString _autolandFlightMode = tr("Autoland");
+    const QString _bynCatchFlightMode = tr("BYN Catch"); // UI placeholder
 
 private:
     static bool _remapParamNameIntialized;

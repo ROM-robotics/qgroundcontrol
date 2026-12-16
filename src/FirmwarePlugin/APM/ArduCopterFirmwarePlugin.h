@@ -88,6 +88,7 @@ private:
     const QString _smartRtlFlightMode = tr("Smart RTL");
     const QString _flowHoldFlightMode = tr("Flow Hold");
     const QString _followFlightMode = tr("Follow");
+    const QString _bynCatchFlightMode = tr("BYN Catch"); // UI placeholder
     const QString _zigzagFlightMode = tr("ZigZag");
     const QString _systemIDFlightMode = tr("SystemID");
     const QString _autoRotateFlightMode = tr("AutoRotate");

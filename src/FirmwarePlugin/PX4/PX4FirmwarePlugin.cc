@@ -42,6 +42,7 @@ PX4FirmwarePlugin::PX4FirmwarePlugin()
     const QString simpleFlightModeName = tr("Simple");
     const QString orbitFlightModeName = tr("Orbit");
     const QString slowFlightModeName = tr("Position Slow");
+    const QString bynCatchFlightModeName = tr("BYN Catch"); // Placeholder (UI only, no PX4 implementation yet)
     const QString altitudeCruiseFlightModeName = tr("Altitude Cruise");
     const QString terminationFlightModeName = tr("Termination");
     const QString vtolTakeoffFlightModeName = tr("VTOL Takeoff");
@@ -58,6 +59,7 @@ PX4FirmwarePlugin::PX4FirmwarePlugin()
         { PX4CustomMode::POSCTL_POSCTL,         posCtlFlightModeName      },
         { PX4CustomMode::POSCTL_ORBIT,          orbitFlightModeName       },
         { PX4CustomMode::POSCTL_SLOW,           slowFlightModeName        },
+        { PX4CustomMode::BYN_CATCH,             bynCatchFlightModeName    },
         { PX4CustomMode::ALTITUDE_CRUISE,       altitudeCruiseFlightModeName },
         { PX4CustomMode::TERMINATION,           terminationFlightModeName },
         { PX4CustomMode::AUTO_LOITER,           holdFlightModeName        },
@@ -83,6 +85,7 @@ PX4FirmwarePlugin::PX4FirmwarePlugin()
         { simpleFlightModeName,         PX4CustomMode::SIMPLE,              false,  false},
         { posCtlFlightModeName,         PX4CustomMode::POSCTL_POSCTL,       true,   false},
         { slowFlightModeName,           PX4CustomMode::POSCTL_SLOW,         true,   true },
+        { bynCatchFlightModeName,       PX4CustomMode::BYN_CATCH,           true,   false},
         { altitudeCruiseFlightModeName, PX4CustomMode::ALTITUDE_CRUISE,     true,   true },
         { orbitFlightModeName,          PX4CustomMode::POSCTL_ORBIT,        false,  true },
         { holdFlightModeName,           PX4CustomMode::AUTO_LOITER,         true,   true },
@@ -784,6 +787,7 @@ void PX4FirmwarePlugin::updateAvailableFlightModes(FlightModeList &modeList)
         case PX4CustomMode::AUTO_READY:
         case PX4CustomMode::AUTO_TAKEOFF:
         case PX4CustomMode::POSCTL_SLOW:
+        case PX4CustomMode::BYN_CATCH:
         case PX4CustomMode::TERMINATION:
             mode.multiRotor = true;
             break;
@@ -811,6 +815,7 @@ void PX4FirmwarePlugin::updateAvailableFlightModes(FlightModeList &modeList)
         case PX4CustomMode::RATTITUDE:
         case PX4CustomMode::ALTCTL:
         case PX4CustomMode::POSCTL_POSCTL:
+        case PX4CustomMode::BYN_CATCH:
         case PX4CustomMode::AUTO_LOITER:
         case PX4CustomMode::AUTO_MISSION:
         case PX4CustomMode::AUTO_RTL:

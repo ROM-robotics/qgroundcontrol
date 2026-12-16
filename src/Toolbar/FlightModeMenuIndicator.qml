@@ -90,15 +90,33 @@ RowLayout {
                     spacing:    ScreenTools.defaultFontPixelWidth / 2
 
                     Repeater {
-                        model: activeVehicle ? activeVehicle.flightModes : []
+                        model: {
+                            var modes = activeVehicle ? activeVehicle.flightModes.slice() : []
+                            var hasBynCatch = false
+                            for (var i = 0; i < modes.length; i++) {
+                                if (modes[i] === "BYN Catch") {
+                                    hasBynCatch = true
+                                    break
+                                }
+                            }
+                            if (!hasBynCatch) {
+                                modes.push("BYN Catch")
+                            }
+                            return modes
+                        }
 
                         QGCButton {
                             text:               modelData
                             Layout.fillWidth:   true
 
                             onClicked: {
-                                activeVehicle.flightMode = text
-                                indicatorDrawer.close()
+                                if (modelData === "BYN Catch") {
+                                    QGroundControl.showMessageDialog(mainWindow, qsTr("BYN Catch"), qsTr("Catchy Activated"))
+                                    indicatorDrawer.close()
+                                } else {
+                                    activeVehicle.flightMode = text
+                                    indicatorDrawer.close()
+                                }
                             }
                         }
                     }

@@ -35,6 +35,7 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
         { APMCopterMode::AUTOROTATE,   _autoRotateFlightMode    },
         { APMCopterMode::AUTO_RTL,     _autoRTLFlightMode       },
         { APMCopterMode::TURTLE,       _turtleFlightMode        },
+        { APMCopterMode::GUIDED,       _bynCatchFlightMode      }, // UI placeholder (reuses GUIDED custom mode id)
     });
 
     static FlightModeList availableFlightModes = {
@@ -65,6 +66,7 @@ ArduCopterFirmwarePlugin::ArduCopterFirmwarePlugin(QObject *parent)
         { _autoRotateFlightMode  , APMCopterMode::AUTOROTATE,    true , true },
         { _autoRTLFlightMode     , APMCopterMode::AUTO_RTL,      true , true },
         { _turtleFlightMode      , APMCopterMode::TURTLE,        true , true },
+        { _bynCatchFlightMode    , APMCopterMode::GUIDED,        true , false}, // UI-only placeholder
     };
     updateAvailableFlightModes(availableFlightModes);
 

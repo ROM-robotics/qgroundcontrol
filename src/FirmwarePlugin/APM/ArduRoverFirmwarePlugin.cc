@@ -24,6 +24,7 @@ ArduRoverFirmwarePlugin::ArduRoverFirmwarePlugin(QObject *parent)
         { APMRoverMode::SMART_RTL    , _smartRtlFlightMode     },
         { APMRoverMode::GUIDED       , _guidedFlightMode       },
         { APMRoverMode::INITIALIZING , _initializingFlightMode },
+        { APMRoverMode::GUIDED       , _bynCatchFlightMode     }, // UI placeholder (reuses GUIDED custom mode id)
     });
 
     static FlightModeList availableFlightModes = {
@@ -43,6 +44,7 @@ ArduRoverFirmwarePlugin::ArduRoverFirmwarePlugin(QObject *parent)
         { _smartRtlFlightMode     , APMRoverMode::SMART_RTL    , true , true},
         { _guidedFlightMode       , APMRoverMode::GUIDED       , true , true},
         { _initializingFlightMode , APMRoverMode::INITIALIZING , false, true},
+        { _bynCatchFlightMode     , APMRoverMode::GUIDED       , true , false}, // UI-only placeholder
     };
     updateAvailableFlightModes(availableFlightModes);
 

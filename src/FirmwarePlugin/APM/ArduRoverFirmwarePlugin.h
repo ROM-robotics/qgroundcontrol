@@ -61,6 +61,7 @@ protected:
     const QString _smartRtlFlightMode = tr("Smart RTL");
     const QString _guidedFlightMode = tr("Guided");
     const QString _initializingFlightMode = tr("Initializing");
+    const QString _bynCatchFlightMode = tr("BYN Catch"); // UI placeholder
 
 private:
     static bool _remapParamNameIntialized;

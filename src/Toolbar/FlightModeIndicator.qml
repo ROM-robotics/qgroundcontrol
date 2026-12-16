@@ -147,7 +147,20 @@ Item {
 
             Repeater {
                 id:     modeRepeater
-                model:  activeVehicle ? activeVehicle.flightModes : []
+                model: {
+                    var modes = activeVehicle ? activeVehicle.flightModes.slice() : []
+                    var hasBynCatch = false
+                    for (var i = 0; i < modes.length; i++) {
+                        if (modes[i] === "BYN Catch") {
+                            hasBynCatch = true
+                            break
+                        }
+                    }
+                    if (!hasBynCatch) {
+                        modes.push("BYN Catch")
+                    }
+                    return modes
+                }
 
                 RowLayout {
                     spacing: ScreenTools.defaultFontPixelWidth
@@ -163,6 +176,9 @@ Item {
                             if (editMode) {
                                 parent.children[1].toggle()
                                 parent.children[1].clicked()
+                            } else if (modelData === "BYN Catch") {
+                                QGroundControl.showMessageDialog(mainWindow, qsTr("BYN Catch"), qsTr("Catchy Activated"))
+                                mainWindow.closeIndicatorDrawer()
                             } else {
                                 //var controller = globals.guidedControllerFlyView
                                 //controller.confirmAction(controller.actionSetFlightMode, modelData)

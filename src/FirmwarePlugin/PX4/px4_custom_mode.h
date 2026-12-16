@@ -86,5 +86,8 @@ struct PX4CustomMode{
         AUTO_TAKEOFF        = PX4_CUSTOM_MAIN_MODE_AUTO         <<16 | (PX4_CUSTOM_SUB_MODE_AUTO_TAKEOFF       << 24 ),
         AUTO_VTOL_TAKEOFF   = PX4_CUSTOM_MAIN_MODE_AUTO         <<16 | (PX4_CUSTOM_SUB_MODE_AUTO_VTOL_TAKEOFF  << 24 ),
         AUTO_GUIDED_COURSE  = PX4_CUSTOM_MAIN_MODE_AUTO         <<16 | (PX4_CUSTOM_SUB_MODE_GUIDED_COURSE      << 24 ),
+
+        // QGC placeholder (no PX4 implementation yet). Uses reserved external slot.
+        BYN_CATCH           = PX4_CUSTOM_MAIN_MODE_AUTO         <<16 | (PX4_CUSTOM_SUB_MODE_EXTERNAL1           << 24 ),
     };
 };

@@ -34,6 +34,7 @@ ArduPlaneFirmwarePlugin::ArduPlaneFirmwarePlugin(QObject *parent)
         { APMPlaneMode::THERMAL       , _thermalFlightMode      },
         { APMPlaneMode::LOITER2QLAND  , _loiter2qlandFlightMode },
         { APMPlaneMode::AUTOLAND      , _autolandFlightMode     },
+        { APMPlaneMode::GUIDED        , _bynCatchFlightMode     }, // UI placeholder (reuses GUIDED custom mode id)
 
     });
 
@@ -65,6 +66,7 @@ ArduPlaneFirmwarePlugin::ArduPlaneFirmwarePlugin(QObject *parent)
         { _thermalFlightMode      , APMPlaneMode::THERMAL       , true , true },
         { _loiter2qlandFlightMode , APMPlaneMode::LOITER2QLAND  , true , true },
         { _autolandFlightMode     , APMPlaneMode::AUTOLAND      , true , true },
+        { _bynCatchFlightMode     , APMPlaneMode::GUIDED        , true , false}, // UI-only placeholder
     };
     updateAvailableFlightModes(availableFlightModes);
 
