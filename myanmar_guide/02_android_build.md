@@ -366,7 +366,7 @@ deployment လုပ်လို့လည်း ရနိုင်ပါသည�
 - Android APK တစ်ခုလုံးကို Linux host ဘက်ကနေ build လို့ရသည် ။ macOS/iOS build ကတော့ အောက်ပါ iPad guide ကို ကြည့်ပါ။
 
 
-## ၆ ။ android v8,v7 release build
+### $\color{cyan}{\text{၆ ။ android v8,v7 release build}}$
 ```bash
 mkdir -p "$PWD/.cache/CPM" "$PWD/.cache/qt-android" "$PWD/build-android-dual-abi"
 
