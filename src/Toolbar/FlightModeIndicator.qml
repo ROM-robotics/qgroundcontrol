@@ -41,6 +41,7 @@ Item {
         BynCatchConfirmDialog {
             radiusM:           bynCatch.radiusM
             turns:             bynCatch.turns
+            speedMps:          bynCatch.speedMps
             failsafeTimeoutMin: bynCatch.failsafeTimeoutMin
 
             onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin) {

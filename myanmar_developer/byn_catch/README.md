@@ -14,6 +14,7 @@ Custom "BYN Catch" flight-mode action for QGroundControl (UI + QML controller).
   - number of turns (default **1**)
   - failsafe timeout in minutes (default **10 min**)
   - orbit speed remains fixed at **1 m/s**
+  - a warning is shown at the bottom of the dialog when the estimated orbit time (2π × radius × turns / speed) exceeds the configured failsafe timeout, since failsafe could trigger RTL before the turns complete
 - BYN Catch starts only after pressing **Confirm**; Cancel does nothing.
 - When confirmed, `BynCatchController`:
 

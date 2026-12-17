@@ -12,12 +12,30 @@ QGCPopupDialog {
 
     property real radiusM:           200
     property int  turns:             1
+    property real speedMps:          1
     property int  failsafeTimeoutMin: 10
 
     signal confirmed(real radiusM, int turns, int failsafeTimeoutMin)
 
     readonly property real _margin:     ScreenTools.defaultFontPixelWidth / 2
     readonly property real _fieldWidth: ScreenTools.defaultFontPixelWidth * 15
+
+    readonly property real _estimatedOrbitMin: {
+        const radiusValue = Number(radiusField.text)
+        const turnsValue = Number(turnsField.text)
+        if (!isFinite(radiusValue) || !isFinite(turnsValue) || radiusValue <= 0 || turnsValue < 1 || root.speedMps <= 0) {
+            return NaN
+        }
+        return (2 * Math.PI * radiusValue * turnsValue) / root.speedMps / 60.0
+    }
+
+    readonly property bool _failsafeBeforeComplete: {
+        const failsafeValue = Number(failsafeField.text)
+        if (!isFinite(failsafeValue) || failsafeValue < 1 || !isFinite(root._estimatedOrbitMin)) {
+            return false
+        }
+        return failsafeValue < root._estimatedOrbitMin
+    }
 
     QGCPalette { id: qgcPal }
 
@@ -103,6 +121,20 @@ QGCPopupDialog {
             wrapMode:         Text.WordWrap
             color:            qgcPal.warningText
             visible:          text.length > 0
+        }
+
+        QGCLabel {
+            Layout.fillWidth: true
+            wrapMode:         Text.WordWrap
+            color:            qgcPal.warningText
+            visible:          root._failsafeBeforeComplete
+            text:             root._failsafeBeforeComplete
+                ? qsTr("Warning: estimated orbit time is %1 min for %2 turn(s) at %3 m/s, which exceeds the %4 min failsafe timeout. Failsafe may return home before the requested turns complete.")
+                    .arg(root._estimatedOrbitMin.toFixed(1))
+                    .arg(Number(turnsField.text))
+                    .arg(root.speedMps)
+                    .arg(Number(failsafeField.text))
+                : ""
         }
 
         RowLayout {
