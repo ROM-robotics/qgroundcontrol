@@ -2,7 +2,7 @@
 
 QGroundControl Android APK ကို Ubuntu/Linux Docker container အသုံးပြုပြီး build လို့ရပါသည်။
 
-## ၁။ Prerequisites
+## ၁ ။ Prerequisites
 
 - Docker
 - Repository source code
@@ -10,7 +10,7 @@ QGroundControl Android APK ကို Ubuntu/Linux Docker container အသုံ�
 
 Docker image နဲ့ container များကို create ပြီး APK ထုတ်ပေးသည်။
 
-## ၂။ Android Docker image build + APK build
+## ၂ ။ Android Docker image build + APK build
 
 Repository root မှ လုပ်ပါ။
 
@@ -32,7 +32,7 @@ Debug build လိုချင်ရင်:
 ဒါပေမဲ့ v5.1.5 Docker entrypoint က `QGC_STABLE_BUILD=ON` ကို မထည့်ထားသောကြောင့်
 default build အနေနဲ့ [daily build mode](/home/mr_robot/Desktop/Git/qgroundcontrol/cmake/CustomOptions.cmake:33) ဖြစ်နိုင်သည်။
 
-## ၃။ Manual Docker build
+## ၃ ။ Manual Docker build
 
 Android builder image ကို ကိုယ်တိုင် build ချင်ရင်:
 
@@ -110,14 +110,14 @@ Configure အချိန်မှာ GStreamer download error ဖြစ်ပ�
 `All download URLs failed` ပြလာလျှင် Android SDK မဟုတ်ဘဲ network/DNS ကြောင့် GStreamer tarball
 မရောက်တာ ဖြစ်နိုင်သည်။
 
-ဒီ QGC tag က **GStreamer Android 1.28.4** tarball шаарддаг။ Website တွင် latest version
+ဒီ QGC tag က **GStreamer Android 1.28.4** tarball шаарддаг ။ Website တွင် latest version
 `1.28.9` ပြသနေလည်း QGC build version နဲ့ မတူတာကို မသုံးပါနှင့်။
 
 Browser မှ [Android Universal GStreamer 1.28.4 tarball](https://gstreamer.freedesktop.org/data/pkg/android/1.28.4/gstreamer-1.0-android-universal-1.28.4.tar.xz) ကို download လုပ်ပါ။
 
 ### ABI နှစ်မျိုးလုံး build မည်ဆိုလျှင် (အကြံပြု)
 
-Universal tarball ကို project ရဲ့ CPM cache အတိအကျနေရာသို့ ထည့်ပါ။ CMake က tarball ကို version/checksum စစ်ပြီး
+Universal tarball ကို project ရဲ့ CPM cache အတိအကျနေရာသို့ ထည့်ပါ ။ CMake က tarball ကို version/checksum စစ်ပြီး
 `arm64` နှင့် `armv7` အလိုက် SDK root ကို အလိုအလျောက်ရွေးမည်ဖြစ်သဖြင့် ဤနည်းတွင်
 `GStreamer_ROOT_DIR` မသတ်မှတ်ပါနှင့်။
 
@@ -164,7 +164,7 @@ docker run --rm \
 
 `GStreamer_ROOT_DIR` က tarball file မဟုတ်ဘဲ `lib/`, `include/`, `share/` ပါဝင်သော ABI folder ကို ညွှန်ရမည်။
 သတိပြုရန်: `romrobotics/qgc_build_image:android-v5.1.5` image တွင် Qt `arm64-v8a`
-toolchain သာ ပါဝင်သည်။ `GStreamer_ROOT_DIR` သတ်မှတ်ခြင်းက Qt toolchain ကို မထည့်ပေးပါ။
+toolchain သာ ပါဝင်သည် ။ `GStreamer_ROOT_DIR` သတ်မှတ်ခြင်းက Qt toolchain ကို မထည့်ပေးပါ။
 ထို့ကြောင့် `armeabi-v7a` အတွက် Qt `android_armv7` ကို သီးခြား install လုပ်ရမည်။
 
 ဥပမာ `arm64-v8a` တစ်မျိုးတည်း:
@@ -212,12 +212,12 @@ docker run --rm \
   '
 ```
 
-`armeabi-v7a` အတွက် အောက်က command အပြည့်အစုံကို run ပါ။ `armv7` SDK root ကို ရွေးပြီး
-`build-armeabi-v7a-clean/` ဆိုတဲ့ အသစ် build directory သုံးသည်။ ABI သို့မဟုတ် Qt toolchain ပြောင်းသည့်အခါ
+`armeabi-v7a` အတွက် အောက်က command အပြည့်အစုံကို run ပါ ။ `armv7` SDK root ကို ရွေးပြီး
+`build-armeabi-v7a-clean/` ဆိုတဲ့ အသစ် build directory သုံးသည် ။ ABI သို့မဟုတ် Qt toolchain ပြောင်းသည့်အခါ
 CMake cache အဟောင်းတွင် ရှိသော `CMAKE_TOOLCHAIN_FILE` ကို ဆက်မသုံးစေရန် build directory အသစ်ကို
-သုံးပါ။ ပထမအကြိမ်တွင် Qt `android_armv7`
+သုံးပါ ။ ပထမအကြိမ်တွင် Qt `android_armv7`
 toolchain နှင့် လိုအပ်သော Qt modules များကို `.cache/qt-android/` အောက်သို့ download/install
-လုပ်မည်။ နောက်တစ်ကြိမ်တွင်လည်း cache ကို ပြန်သုံးနိုင်သည်။
+လုပ်မည် ။ နောက်တစ်ကြိမ်တွင်လည်း cache ကို ပြန်သုံးနိုင်သည်။
 
 ```bash
 cd ~/Desktop/Git/qgroundcontrol
@@ -280,13 +280,13 @@ docker run --rm \
 ```
 
 APK ကို `build-armeabi-v7a-clean/QGroundControl-v5.1.5-armeabi-v7a-unsigned.apk` အဖြစ်
-သိသာအောင် ကူးပေးပြီး၊ `armeabi-v7a` တစ်မျိုးတည်းပါကြောင်း စစ်ဆေးပေးသည်။ Signing ပိတ်ထားသဖြင့်
-unsigned APK ဖြစ်သည်။ ABI နှစ်မျိုးလုံးကို build မည်ဆိုလျှင်
-arm64 နှင့် armv7 Qt toolchain နှစ်ခုလုံးကို install လုပ်ထားရမည်။ အပေါ်က dual-ABI command သည်
+သိသာအောင် ကူးပေးပြီး၊ `armeabi-v7a` တစ်မျိုးတည်းပါကြောင်း စစ်ဆေးပေးသည် ။ Signing ပိတ်ထားသဖြင့်
+unsigned APK ဖြစ်သည် ။ ABI နှစ်မျိုးလုံးကို build မည်ဆိုလျှင်
+arm64 နှင့် armv7 Qt toolchain နှစ်ခုလုံးကို install လုပ်ထားရမည် ။ အပေါ်က dual-ABI command သည်
 Qt armv7 toolchain ပါဝင်သော image သို့မဟုတ် Qt armv7 ကို install လုပ်ပြီးသား environment အတွက်သာ
-အလုပ်လုပ်မည်။ GStreamer အတွက်တော့ **CPM cache** နည်းလမ်းကို သုံးပါ။
+အလုပ်လုပ်မည် ။ GStreamer အတွက်တော့ **CPM cache** နည်းလမ်းကို သုံးပါ။
 
-## ၄။ Build artifact
+## ၄ ။ Build artifact
 
 ### Android ABI များ
 
@@ -303,14 +303,14 @@ QGroundControl code တွင် လက်ခံသော ABI ၄ မျို�
 Docker entrypoint ရဲ့ default ABI က `arm64-v8a` ဖြစ်သည်။
 
 CI primary build ရဲ့ release APK များသည် `arm64-v8a;armeabi-v7a`၊ emulator build များသည်
-`x86_64` ကို အသုံးပြုသည်။ သို့သော် လက်ရှိ `android-v5.1.5` Docker image တွင် Qt arm64
+`x86_64` ကို အသုံးပြုသည် ။ သို့သော် လက်ရှိ `android-v5.1.5` Docker image တွင် Qt arm64
 toolchain သာပါ၍ အောက်ပါ dual-ABI command ကို တိုက်ရိုက် run လျှင် `armeabi-v7a` toolchain
-မတွေ့သည့် error ဖြစ်မည်။ ABI နှစ်မျိုးလုံး build လုပ်ရန် Qt armv7 ကို image ထဲတွင်ပါ ထည့်သွင်းထားရန်
-လိုအပ်သည်။ `armeabi-v7a` တစ်မျိုးတည်းအတွက် အပေါ်က command သည် Qt armv7 ကို cache ထဲ install လုပ်ပေးသည်။
+မတွေ့သည့် error ဖြစ်မည် ။ ABI နှစ်မျိုးလုံး build လုပ်ရန် Qt armv7 ကို image ထဲတွင်ပါ ထည့်သွင်းထားရန်
+လိုအပ်သည် ။ `armeabi-v7a` တစ်မျိုးတည်းအတွက် အပေါ်က command သည် Qt armv7 ကို cache ထဲ install လုပ်ပေးသည်။
 
 Dual-ABI build တွင် Qt arm64 ကို primary toolchain အဖြစ်သုံးပြီး Qt armv7 install path ကို
 `QT_PATH_ANDROID_ABI_armeabi-v7a` နှင့် `QT_ANDROID_PATH_CMAKE_DIR_armeabi-v7a` ဖြင့်
-ထပ်ညွှန်ပေးရမည်။ အောက်က command သည် Qt armv7 ကို cache ထဲ install လုပ်ပြီး နှစ်ခုစလုံးကို configure လုပ်သည်:
+ထပ်ညွှန်ပေးရမည် ။ အောက်က command သည် Qt armv7 ကို cache ထဲ install လုပ်ပြီး နှစ်ခုစလုံးကို configure လုပ်သည်:
 
 ```bash
 mkdir -p build-dual-abi
@@ -359,8 +359,52 @@ find build -type f -iname '*.apk'
 APK ကို Android device ထည့်ပြီး တိုက်ရိုက် install လို့ရသလို Android Studio မှ
 deployment လုပ်လို့လည်း ရနိုင်ပါသည်။
 
-## ၅။ ပြသနာရှိရင်
+## ၅ ။ ပြသနာရှိရင်
 
 - Docker image ကို ပြန် build ဖို့ `docker build --no-cache` ထည့်နိုင်သည်။
 - Build directory အဟောင်းကြောင့် ပြသနာရှိရင် အရင် backup လုပ်ပြီး `build/` ကို ဖျက်၍ ပြန် build ပါ။
-- Android APK တစ်ခုလုံးကို Linux host ဘက်ကနေ build လို့ရသည်။ macOS/iOS build ကတော့ အောက်ပါ iPad guide ကို ကြည့်ပါ။
+- Android APK တစ်ခုလုံးကို Linux host ဘက်ကနေ build လို့ရသည် ။ macOS/iOS build ကတော့ အောက်ပါ iPad guide ကို ကြည့်ပါ။
+
+
+## ၆ ။ android v8,v7 release build
+```bash
+mkdir -p "$PWD/.cache/CPM" "$PWD/.cache/qt-android" "$PWD/build-android-dual-abi"
+
+docker run --rm \
+  --entrypoint /bin/bash \
+  -e CPM_SOURCE_CACHE=/project/cpm-cache \
+  -e ANDROID_ABIS="arm64-v8a;armeabi-v7a" \
+  -v "$PWD:/project/source" \
+  -v "$PWD/build-android-dual-abi:/project/build" \
+  -v "$PWD/.cache/CPM:/project/cpm-cache" \
+  romrobotics/qgc_build_image:android-v5.1.5 \
+  -lc '
+    set -e
+    /opt/qgc-venv/bin/python /project/source/tools/setup/install_qt.py install \
+      --version "$QT_VERSION" \
+      --host all_os \
+      --target android \
+      --arch android_armv7 \
+      --outdir /project/source/.cache/qt-android \
+      --modules "$QT_MODULES"
+    QT_ROOT_DIR_ARMV7="/project/source/.cache/qt-android/$QT_VERSION/android_armv7"
+    chmod u+x "$QT_ROOT_DIR_ARMV7/bin/qt-cmake"
+
+    "$QT_ROOT_DIR_ARM64/bin/qt-cmake" \
+      -S /project/source \
+      -B /project/build \
+      -G Ninja \
+      -DCMAKE_BUILD_TYPE=Release \
+      -DQGC_STABLE_BUILD=ON \
+      -DCPM_SOURCE_CACHE=/project/cpm-cache \
+      -DQT_PATH_ANDROID_ABI_armeabi-v7a="$QT_ROOT_DIR_ARMV7" \
+      -DQT_ANDROID_PATH_CMAKE_DIR_armeabi-v7a="$QT_ROOT_DIR_ARMV7/lib/cmake" \
+      -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python \
+      -DQT_HOST_PATH="$QT_HOST_PATH" \
+      -DQT_ANDROID_ABIS="$ANDROID_ABIS" \
+      -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
+      -DQT_ANDROID_SIGN_APK=OFF
+
+    cmake --build /project/build --target all --config Release --parallel
+  '
+```

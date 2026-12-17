@@ -186,3 +186,79 @@ QGC_STABLE_BUILD:BOOL=ON
 
 ### ၆ ။ ပြသနာရှိရင် 
 [ဒီကိုသွား](https://docs.qgroundcontrol.com/Stable_V5.1/en/qgc-dev-guide/getting_started/container.html)
+
+
+### ၇ ။ Ubuntu 22 Cache သိမ်းပြီး stable build မယ်
+```bash
+mkdir -p "$PWD/.cache/CPM" "$PWD/build_22"
+
+docker run --rm \
+  --cap-add SYS_ADMIN \
+  --device /dev/fuse \
+  --security-opt apparmor:unconfined \
+  --entrypoint /bin/bash \
+  -e CPM_SOURCE_CACHE=/project/cpm-cache \
+  -v "$PWD:/project/source" \
+  -v "$PWD/build_22:/project/build_22" \
+  -v "$PWD/.cache/CPM:/project/cpm-cache" \
+  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  -lc 'qt-cmake -S /project/source -B /project/build_22 -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DQGC_STABLE_BUILD=ON \
+    -DCPM_SOURCE_CACHE=/project/cpm-cache \
+    -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
+  cmake --build /project/build_22 --target all --parallel &&
+  cmake --install /project/build_22 --config Release &&
+  cmake --build /project/build_22 --target qgc-package'
+  ```
+
+### ၈ ။ Ubuntu 24 Cache သိမ်းပြီး stable build မယ်
+```bash
+mkdir -p "$PWD/.cache/CPM" "$PWD/build_24"
+
+docker run --rm \
+  --cap-add SYS_ADMIN \
+  --device /dev/fuse \
+  --security-opt apparmor:unconfined \
+  --entrypoint /bin/bash \
+  -e CPM_SOURCE_CACHE=/project/cpm-cache \
+  -v "$PWD:/project/source" \
+  -v "$PWD/build_24:/project/build_24" \
+  -v "$PWD/.cache/CPM:/project/cpm-cache" \
+  romrobotics/qgc_build_image:ubuntu_24-v5.1.5 \
+  -lc 'qt-cmake -S /project/source -B /project/build_24 -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DQGC_STABLE_BUILD=ON \
+    -DCPM_SOURCE_CACHE=/project/cpm-cache \
+    -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
+  cmake --build /project/build_24 --target all --parallel &&
+  cmake --install /project/build_24 --config Release &&
+  cmake --build /project/build_24 --target qgc-package'
+
+```
+
+
+### ၉ ။ Ubuntu 26 Cache သိမ်းပြီး stable build မယ်
+```bash
+mkdir -p "$PWD/.cache/CPM" "$PWD/build_26"
+
+docker run --rm \
+  --cap-add SYS_ADMIN \
+  --device /dev/fuse \
+  --security-opt apparmor:unconfined \
+  --entrypoint /bin/bash \
+  -e CPM_SOURCE_CACHE=/project/cpm-cache \
+  -v "$PWD:/project/source" \
+  -v "$PWD/build_26:/project/build_26" \
+  -v "$PWD/.cache/CPM:/project/cpm-cache" \
+  romrobotics/qgc_build_image:ubuntu_26-v5.1.5 \
+  -lc 'qt-cmake -S /project/source -B /project/build_26 -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DQGC_STABLE_BUILD=ON \
+    -DCPM_SOURCE_CACHE=/project/cpm-cache \
+    -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
+  cmake --build /project/build_26 --target all --parallel &&
+  cmake --install /project/build_26 --config Release &&
+  cmake --build /project/build_26 --target qgc-package'
+
+```

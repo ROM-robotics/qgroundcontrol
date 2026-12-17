@@ -11,7 +11,7 @@ Custom "BYN Catch" flight-mode action for QGroundControl (UI + QML controller).
   - current flight mode is **Hold** or **Loiter**
 - When clicked, `BynCatchController.qml`:
   1. captures current vehicle position as orbit center
-  2. sends a guided orbit command (`MAV_CMD_DO_ORBIT`) with **10 m radius** and **5 turns** requested
+  2. sends a guided orbit command (`MAV_CMD_DO_ORBIT`) with **500 m radius** and **5 turns** requested
   3. tracks actual progress around the center by monitoring vehicle GPS bearing/position
   4. commands **RTL** only after **5 full turns** are completed
 

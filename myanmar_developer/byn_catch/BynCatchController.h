@@ -73,7 +73,7 @@ private:
 
     QPointer<QObject> _activeVehicle;
     bool _running = false;
-    double _radiusM = 10.0;
+    double _radiusM = 200.0;
     int _turns = 5;
     double _speedMps = 1.0;
     double _turnsCompleted = 0.0;
