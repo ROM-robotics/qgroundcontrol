@@ -188,7 +188,7 @@ QGC_STABLE_BUILD:BOOL=ON
 [ဒီကိုသွား](https://docs.qgroundcontrol.com/Stable_V5.1/en/qgc-dev-guide/getting_started/container.html)
 
 
-### ၇ ။ Ubuntu 22 Cache သိမ်းပြီး stable build မယ်
+### $\color{cyan}{\text{၇ ။ Ubuntu 22 Cache သိမ်းပြီး stable build မယ်}}$
 ```bash
 mkdir -p "$PWD/.cache/CPM" "$PWD/build_22"
 
@@ -212,7 +212,7 @@ docker run --rm \
   cmake --build /project/build_22 --target qgc-package'
   ```
 
-### ၈ ။ Ubuntu 24 Cache သိမ်းပြီး stable build မယ်
+### $\color{cyan}{\text{၈ ။ Ubuntu 24 Cache သိမ်းပြီး stable build မယ်}}$
 ```bash
 mkdir -p "$PWD/.cache/CPM" "$PWD/build_24"
 
@@ -238,7 +238,7 @@ docker run --rm \
 ```
 
 
-### ၉ ။ Ubuntu 26 Cache သိမ်းပြီး stable build မယ်
+### $\color{cyan}{\text{၉ ။ Ubuntu 26 Cache သိမ်းပြီး stable build မယ်}}$
 ```bash
 mkdir -p "$PWD/.cache/CPM" "$PWD/build_26"
 
