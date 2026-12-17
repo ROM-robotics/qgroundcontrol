@@ -43,6 +43,8 @@ qt_add_qml_module(ToolbarModule
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchStatus.cc
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.h
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.cc
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynVehicleAdapter.h
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynVehicleAdapter.cc
     NO_PLUGIN
 )
 
@@ -54,13 +56,34 @@ add_subdirectory(
     "${CMAKE_BINARY_DIR}/byn_drone_detector"
 )
 
+set(BYN_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory(
+    "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_follower"
+    "${CMAKE_BINARY_DIR}/byn_drone_follower"
+)
+
 target_include_directories(ToolbarModule PRIVATE
     ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch
     ${OpenCV_INCLUDE_DIRS}
+    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_SOURCE_DIR}/src/Camera
+    ${CMAKE_SOURCE_DIR}/src/Comms
+    ${CMAKE_SOURCE_DIR}/src/FactSystem
+    ${CMAKE_SOURCE_DIR}/src/FirmwarePlugin
+    ${CMAKE_SOURCE_DIR}/src/MAVLink
+    ${CMAKE_SOURCE_DIR}/src/MAVLink/LibEvents
+    ${CMAKE_SOURCE_DIR}/src/MAVLink/Signing
+    ${CMAKE_SOURCE_DIR}/src/Utilities/Logging
+    ${CMAKE_SOURCE_DIR}/src/Vehicle
+    ${CMAKE_SOURCE_DIR}/src/Vehicle/FactGroups
+    ${CMAKE_BINARY_DIR}
+    ${CMAKE_BINARY_DIR}/_deps/mavlink-build/include/mavlink
+    ${CMAKE_BINARY_DIR}/_deps/mavlink-build/include/mavlink/${QGC_MAVLINK_DIALECT}
 )
 
 target_compile_definitions(ToolbarModule PRIVATE
     BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH="${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+    BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR="${CMAKE_BINARY_DIR}/byn_drone_detector/model/light_track"
 )
 
 if(UNIX AND NOT APPLE)
@@ -68,6 +91,12 @@ if(UNIX AND NOT APPLE)
     file(MAKE_DIRECTORY
         "${BYN_DETECTOR_RUNTIME_DIR}/lib"
         "${BYN_DETECTOR_RUNTIME_DIR}/model/yolov5"
+    )
+    file(MAKE_DIRECTORY "${BYN_DETECTOR_RUNTIME_DIR}/model/light_track")
+    file(COPY
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/light_track/lighttrack_init.onnx"
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/light_track/lighttrack_update.onnx"
+        DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/model/light_track"
     )
     file(COPY
         "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/third_party/onnxruntime/lib/libonnxruntime.so.1.18.1"
@@ -89,6 +118,7 @@ target_link_libraries(ToolbarModule PRIVATE
     Qt6::Multimedia
     Qt6::Positioning
     byn_drone_detector
+    byn_drone_follower
     ${OpenCV_LIBS}
 )
 

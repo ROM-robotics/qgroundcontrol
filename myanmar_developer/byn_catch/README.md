@@ -1,67 +1,88 @@
 # BYN Catch
 
-Custom "BYN Catch" flight-mode action for QGroundControl (UI + QML controller).
+Custom **BYN Catch** flight-mode workflow for QGroundControl: orbit search, operator click-to-track, PX4 Offboard velocity/yaw-rate handoff, and PNG-only vision pursuit using the bundled `byn_drone_detector` and `byn_drone_follower` libraries.
 
-## What it does now
+## Flight workflow
 
-- Adds a **BYN Catch** item to the flight mode selector UI (fallback append in toolbar selectors).
-- BYN Catch is only enabled when:
-  - an active vehicle exists
-  - the vehicle is flying
-- Other flight modes (e.g. Position/Stabilize/Loiter etc.) are fine as long as the vehicle is flying: BYN Catch can be started in those cases.
-- Clicking BYN Catch opens a confirmation dialog (`BynCatchConfirmDialog.qml`) where the operator can edit:
-  - orbit radius in meters (default **200 m**)
-  - number of turns (default **1**)
-  - failsafe timeout in minutes (default **10 min**)
-  - orbit speed remains fixed at **1 m/s**
-  - a warning is shown at the bottom of the dialog when the estimated orbit time (2π × radius × turns / speed) exceeds the configured failsafe timeout, since failsafe could trigger RTL before the turns complete
-- BYN Catch starts only after pressing **Confirm**; Cancel does nothing.
-- When confirmed, `BynCatchController`:
+1. Select **BYN Catch** from the flight-mode selector while an armed/flying vehicle is active.
+2. The confirmation dialog preserves the existing defaults:
+   - orbit radius: **200 m**
+   - turns: **1**
+   - failsafe timeout: **10 min**
+   - orbit speed: fixed **1 m/s**
+   - the warning label appears when the estimated orbit time exceeds the failsafe timeout
+   - BYN Catch starts only after pressing **Confirm**
+3. `BynCatchController` starts guided orbit (`MAV_CMD_DO_ORBIT`) and locally counts revolutions around the captured center until either:
+   - the operator clicks a detected drone box (catch handoff), or
+   - the requested turns complete (failsafe RTL path).
+4. While BYN Catch is running, the active Video View source (UVC `/dev/video9`, QtMultimedia, or streamed video output) feeds the shared `BynDroneDetector` worker. YOLO detections are drawn as green boxes.
+5. Clicking a green box selects the exact displayed frame sequence/box snapshot:
+   - the selected box turns red immediately,
+   - `LightTracker` is initialized from that exact frame snapshot,
+   - orbit turn counting is suspended,
+   - the controller starts `CATCH_HANDOFF`.
+6. Handoff:
+   - seeds a `SET_POSITION_TARGET_LOCAL_NED` velocity stream from current vehicle NED velocity with `yaw_rate = 0` at 25 Hz,
+   - warms up for 200 ms,
+   - requests PX4 Offboard via the firmware plugin (`MAV_CMD_DO_SET_MODE`),
+   - waits for Offboard confirmation (timeout/rejection aborts into Hold),
+   - blends from the seed velocity to the `byn_drone_follower` / PNG output over 0.4 s.
+7. Tracking (`CATCH_TRACKING`):
+   - tracker observations are converted to the shared `byn::DetectionObservation` contract and pushed into `VisionPngFollower`,
+   - control ticks run at ~200 Hz, guidance ticks at ~40 Hz, and setpoints stream at 25 Hz,
+   - upward-camera geometry comes from the MuJoCo camera (`quat="0 1 0 0"`):
+     `+X_cam=+X_body`, `+Y_cam=-Y_body`, `+Z_cam=-Z_body`, CV optical axis points body-up,
+   - camera intrinsics are overridden at catch start with the actual frame dimensions and centred principal point (640x480/90° vertical FOV -> focal ≈ 240 px).
+8. Vision loss:
+   - keeps Offboard active and retains the coast velocity until the coast timeout (0.10 s),
+   - then publishes `(0, 0, 0, 0)` and remains in `HOVER_LOST`,
+   - yaw search and return to Orbit are disabled.
+9. Altitude hold latch:
+   - when tracked `bbox_width / image_width >= 0.25`, `vz` is latched to zero for the rest of the catch session,
+   - horizontal PNG and yaw control remain active.
+10. Stop/cancel:
+    - clears the tracker/red overlay and stops detection,
+    - requests Hold while continuing a zero-velocity setpoint stream,
+    - waits for Hold confirmation (or confirmed exit from Offboard) before stopping the stream,
+    - never stops the stream abruptly while the vehicle is still in Offboard.
+11. Failsafe timeout remains the RTL path; active catch streams zero until RTL/Offboard exit is confirmed, then stops streaming.
 
-  1. captures current vehicle position as orbit center
-  2. sends a guided orbit command (`MAV_CMD_DO_ORBIT`) with the confirmed radius and turns (1 m/s)
-  3. tracks actual progress around the center by monitoring vehicle GPS bearing/position
-  4. commands **RTL** (Smart RTL if the vehicle supports it) only after the requested turns are completed
+## Firmware abstraction
 
-## Drone detection overlay
+`FirmwarePlugin` provides guided velocity-control virtuals (no PX4 `if` branches in the controller):
 
-While BYN Catch is running, `BynDroneDetectionsOverlay.qml` attaches a `BynDroneDetector` to the active video output and runs the `byn_drone_detector` YOLO model on incoming frames in a worker thread. Detected drones are drawn as green bounding boxes over the video, including the UVC/`/dev/video9` source. Detection stops and boxes are cleared as soon as BYN Catch stops.
+- `supportsGuidedVelocityControl`
+- `enterGuidedVelocityControl`
+- `isGuidedVelocityControlActive`
+- `sendGuidedVelocityYawRate`
+- `leaveGuidedVelocityControl`
 
-- The shared running state is exposed by the `BynCatchStatus` QML singleton.
-- The detector searches for `model/yolov5/drone_v1200.onnx` via `BYN_DRONE_DETECTOR_MODEL_PATH`, the source-tree default, or a copy next to the built executable.
-- The build copies the model and required bundled runtime libraries into the build tree so the binary can resolve them without relying on the container source mount.
+`PX4FirmwarePlugin` implements Offboard mode switching and encodes `SET_POSITION_TARGET_LOCAL_NED` with `MAV_FRAME_LOCAL_NED`, velocity fields only, and yaw-rate control. APM and generic plugins default to unsupported, so BYN Catch is disabled for those vehicles.
+
+## Vision/guidance internals
+
+- `BynDroneDetector` keeps a bounded recent-frame cache keyed by frame sequence so click-to-track initializes from the exact clicked frame.
+- `BynCatchStatus` is the QML singleton vision hub; the overlay consumes it and maps normalized boxes through `VideoOutput.contentRect` for both `PreserveAspectFit` and `PreserveAspectCrop`.
+- Threading: one detector/LightTracker worker thread, latest-observation mailbox protected by a mutex, steady-clock normalized timestamps validated by `VisionPngFollower::on_detection`.
+- RL/BC policy output is intentionally disabled (`USE_GG_28_BC_STEP_7_MLP_V4_PPO=0`); guidance is PNG-only.
+- Follower config defaults live in `myanmar_developer/byn_drone_follower/config/vision_png_params.yaml` and `camera_params.yaml`.
 
 ## Files
 
-- `BynCatchController.{h,cc}` - C++ controller for BYN Catch
-- `BynCatchStatus.{h,cc}` - shared BYN Catch running state
-- `BynDroneDetector.{h,cc}` - threaded YOLO detector controller for video frames
-- `../../src/Toolbar/BynDroneDetectionsOverlay.qml` - green bounding-box overlay
-- `../../src/Toolbar/BynCatchConfirmDialog.qml` - confirmation dialog with radius/turns/speed inputs
-- `../../src/Toolbar/FlightModeIndicator.qml` - toolbar integration (main indicator)
-- `../../src/Toolbar/FlightModeMenuIndicator.qml` - toolbar integration (menu indicator)
-- `../../src/FlyView/FlightDisplayViewVideoOutput.qml` - stream video output overlay attachment
-- `../../src/FlyView/FlightDisplayViewUVC.qml` - UVC video output overlay attachment
-- `../../src/Vehicle/Vehicle.h/.cc` - extended `guidedModeOrbit(...)` to pass `orbits` and `velocityMps`
+- `BynCatchController.{h,cc}` - orbit search, handoff, tracking/coast/hover state machine, Hold/RTL transitions
+- `BynCatchStatus.{h,cc}` - shared BYN Catch running/vision/tracker state
+- `BynDroneDetector.{h,cc}` - threaded YOLO detector + LightTracker worker
+- `BynVehicleAdapter.{h,cc}` - `byn::Follower` adapter over QGC `Vehicle` facts and firmware plugin setpoint stream
+- `../../src/Toolbar/BynDroneDetectionsOverlay.qml` - green detections, click selection, red tracked box, aspect-correct mapping
+- `../../src/Toolbar/BynCatchConfirmDialog.qml` - confirmation dialog
+- `../../src/Toolbar/FlightModeIndicator.qml` / `FlightModeMenuIndicator.qml` - toolbar integration
+- `../../src/FlyView/FlightDisplayViewVideoOutput.qml` / `FlightDisplayViewUVC.qml` / `FlightDisplayViewQtMultimedia.qml` - overlay attachment
+- `../../src/FirmwarePlugin/FirmwarePlugin.{h,cc}` / `PX4/PX4FirmwarePlugin.{h,cc}` - guided velocity-control virtuals
+- `../../src/Vehicle/Vehicle.{h,cc}` / `VehicleSupports.{h,cc}` - Q_INVOKABLE wrappers and capability
+- `../../src/Toolbar/CMakeLists.txt` - builds/links detector + follower libraries and copies models/runtime assets
 
-## PX4 v1.17 note
+## Build/runtime notes
 
-PX4 v1.17 Orbit mode (`FlightTaskOrbit`) accepts `DO_ORBIT` but does **not** auto-complete after `param4` (turn count).
-Because of that, this implementation does **not** rely on a fixed 45s timer for completion. Instead it:
-
-- commands the orbit
-- counts completed revolutions locally from vehicle position updates around the orbit center
-- sends RTL (Smart RTL when supported) when accumulated angle >= 1 turn
-
-A long failsafe timeout is kept only as a safety fallback (not the normal completion condition).
-
-## ArduPilot note
-
-The UI placeholder/mode entry exists for ArduPilot firmware plugins too, but the maneuver behavior depends on vehicle support for guided orbit/DO_ORBIT and telemetry.
-The turn-count tracking is done on the QGC side from vehicle position updates.
-
-## Where to view logs
-
-- QGC UI: **Analyze Tools > MAVLink Inspector** (live telemetry), **Analyze Tools > MAVLink Console** (vehicle console), **Analyze Tools > Log Download** (onboard logs)
-- QGC app logs (Linux): `~/.local/share/QGroundControl/Logs/`
-- PX4 onboard logs: download `.ulg` then review in Flight Review / ULog tools
+- `byn_drone_follower` no longer requires external Eigen3/yaml-cpp headers; it embeds the small math subset it uses and a minimal YAML reader.
+- LightTracker models (`lighttrack_init.onnx`, `lighttrack_update.onnx`), YOLO model, and bundled runtime libs are copied into the build tree by `src/Toolbar/CMakeLists.txt`.
+- Follower unit tests (`byn_pid_test`, `byn_logger_test`, `byn_runtime_test`, `byn_guidance_test`) cover upward-camera geometry, coast/hover behavior, altitude latch, camera config, and YAML loading.
