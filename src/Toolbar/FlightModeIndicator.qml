@@ -30,6 +30,28 @@ Item {
         activeVehicle: control.activeVehicle
     }
 
+    QGCPopupDialogFactory {
+        id: bynCatchDialogFactory
+        dialogComponent: bynCatchDialogComponent
+    }
+
+    Component {
+        id: bynCatchDialogComponent
+
+        BynCatchConfirmDialog {
+            radiusM:           bynCatch.radiusM
+            turns:             bynCatch.turns
+            failsafeTimeoutMin: bynCatch.failsafeTimeoutMin
+
+            onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin) {
+                bynCatch.radiusM = newRadiusM
+                bynCatch.turns = newTurns
+                bynCatch.failsafeTimeoutMin = newFailsafeTimeoutMin
+                bynCatch.start()
+            }
+        }
+    }
+
     QGCLabel {
         anchors.left:           mainLayout.right
         anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
@@ -201,8 +223,8 @@ Item {
                                 parent.children[1].toggle()
                                 parent.children[1].clicked()
                             } else if (modelData === "BYN Catch") {
-                                bynCatch.start()
                                 mainWindow.closeIndicatorDrawer()
+                                bynCatchDialogFactory.open()
                             } else {
                                 //var controller = globals.guidedControllerFlyView
                                 //controller.confirmAction(controller.actionSetFlightMode, modelData)

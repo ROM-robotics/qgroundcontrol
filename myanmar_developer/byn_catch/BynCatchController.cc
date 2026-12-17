@@ -9,14 +9,13 @@
 namespace {
 constexpr int kMavCmdDoOrbit = 34;          // MAV_CMD_DO_ORBIT
 constexpr int kMavResultAccepted = 0;       // MAV_RESULT_ACCEPTED
-constexpr int kFailsafeTimeoutMs = 10 * 60 * 1000;
 }
 
 BynCatchController::BynCatchController(QObject* parent)
     : QObject(parent)
 {
     _failsafeTimer.setSingleShot(true);
-    _failsafeTimer.setInterval(kFailsafeTimeoutMs);
+    _failsafeTimer.setInterval(_failsafeTimeoutMin * 60 * 1000);
     connect(&_failsafeTimer, &QTimer::timeout, this, &BynCatchController::_onFailsafeTimeout);
 }
 
@@ -36,7 +35,6 @@ void BynCatchController::setActiveVehicle(QObject* vehicle)
         connect(_activeVehicle, SIGNAL(coordinateChanged(QGeoCoordinate)), this, SLOT(_onVehicleCoordinateChanged()));
         connect(_activeVehicle, SIGNAL(mavCommandResult(int,int,int,int,int)), this, SLOT(_onVehicleMavCommandResult(int,int,int,int,int)));
         connect(_activeVehicle, SIGNAL(flyingChanged(bool)), this, SLOT(_onVehicleFlyingChanged()));
-        connect(_activeVehicle, SIGNAL(flightModeChanged(QString)), this, SLOT(_onVehicleFlightModeChanged()));
     }
 
     if (_running) {
@@ -77,14 +75,19 @@ void BynCatchController::setSpeedMps(double speedMps)
     emit speedMpsChanged();
 }
 
+void BynCatchController::setFailsafeTimeoutMin(int minutes)
+{
+    if (minutes < 1 || minutes == _failsafeTimeoutMin) {
+        return;
+    }
+    _failsafeTimeoutMin = minutes;
+    _failsafeTimer.setInterval(_failsafeTimeoutMin * 60 * 1000);
+    emit failsafeTimeoutMinChanged();
+}
+
 bool BynCatchController::canActivate() const
 {
-    if (_running || !_activeVehicle || !_vehicleFlying()) {
-        return false;
-    }
-
-    const QString fm = _vehicleFlightMode().toLower();
-    return (fm == QStringLiteral("hold") || fm == QStringLiteral("loiter"));
+    return !_running && _activeVehicle && _vehicleFlying();
 }
 
 bool BynCatchController::start()
@@ -260,11 +263,6 @@ bool BynCatchController::_vehicleFlying() const
     return _activeVehicle && _activeVehicle->property("flying").toBool();
 }
 
-QString BynCatchController::_vehicleFlightMode() const
-{
-    return _activeVehicle ? _activeVehicle->property("flightMode").toString() : QString();
-}
-
 double BynCatchController::_vehicleAltitudeAmsl() const
 {
     if (!_activeVehicle) {
@@ -305,6 +303,16 @@ QGeoCoordinate BynCatchController::_vehicleHomePosition() const
     return _activeVehicle->property("homePosition").value<QGeoCoordinate>();
 }
 
+bool BynCatchController::_vehicleSupportsSmartRtl() const
+{
+    if (!_activeVehicle) {
+        return false;
+    }
+
+    QObject* vehicleSupports = qvariant_cast<QObject*>(_activeVehicle->property("supports"));
+    return vehicleSupports && vehicleSupports->property("smartRTL").toBool();
+}
+
 bool BynCatchController::_callVehicleGuidedOrbit(const QGeoCoordinate& center, double radius, double amslAlt, double turns, double velocityMps)
 {
     if (!_activeVehicle) {
@@ -326,7 +334,7 @@ bool BynCatchController::_callVehicleGuidedRtl()
     if (!_activeVehicle) {
         return false;
     }
-    return QMetaObject::invokeMethod(_activeVehicle, "guidedModeRTL", Q_ARG(bool, false));
+    return QMetaObject::invokeMethod(_activeVehicle, "guidedModeRTL", Q_ARG(bool, _vehicleSupportsSmartRtl()));
 }
 
 void BynCatchController::_onVehicleCoordinateChanged()
@@ -354,20 +362,6 @@ void BynCatchController::_onVehicleFlyingChanged()
 {
     if (_running && _activeVehicle && !_vehicleFlying()) {
         _setStatus(tr("BYN Catch: vehicle stopped flying, cancelling"));
-        _cleanup(true);
-    }
-}
-
-void BynCatchController::_onVehicleFlightModeChanged()
-{
-    if (!_running || _rtlSent || !_activeVehicle) {
-        return;
-    }
-
-    const QString fm = _vehicleFlightMode().toLower();
-    // PX4 usually switches to Orbit during execution; allow Hold/Loiter/Orbit.
-    if (fm != QStringLiteral("orbit") && fm != QStringLiteral("hold") && fm != QStringLiteral("loiter")) {
-        _setStatus(tr("BYN Catch: flight mode changed (%1), cancelling").arg(_vehicleFlightMode()));
         _cleanup(true);
     }
 }

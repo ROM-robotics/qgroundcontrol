@@ -8,16 +8,24 @@ Custom "BYN Catch" flight-mode action for QGroundControl (UI + QML controller).
 - BYN Catch is only enabled when:
   - an active vehicle exists
   - the vehicle is flying
-  - current flight mode is **Hold** or **Loiter**
-- When clicked, `BynCatchController.qml`:
+- Other flight modes (e.g. Position/Stabilize/Loiter etc.) are fine as long as the vehicle is flying: BYN Catch can be started in those cases.
+- Clicking BYN Catch opens a confirmation dialog (`BynCatchConfirmDialog.qml`) where the operator can edit:
+  - orbit radius in meters (default **200 m**)
+  - number of turns (default **1**)
+  - failsafe timeout in minutes (default **10 min**)
+  - orbit speed remains fixed at **1 m/s**
+- BYN Catch starts only after pressing **Confirm**; Cancel does nothing.
+- When confirmed, `BynCatchController`:
+
   1. captures current vehicle position as orbit center
-  2. sends a guided orbit command (`MAV_CMD_DO_ORBIT`) with **500 m radius** and **5 turns** requested
+  2. sends a guided orbit command (`MAV_CMD_DO_ORBIT`) with the confirmed radius and turns (1 m/s)
   3. tracks actual progress around the center by monitoring vehicle GPS bearing/position
-  4. commands **RTL** only after **5 full turns** are completed
+  4. commands **RTL** (Smart RTL if the vehicle supports it) only after the requested turns are completed
 
 ## Files
 
-- `BynCatchController.qml` - QML state machine/controller for BYN Catch
+- `BynCatchController.{h,cc}` - C++ controller for BYN Catch
+- `../../src/Toolbar/BynCatchConfirmDialog.qml` - confirmation dialog with radius/turns/speed inputs
 - `../../src/Toolbar/FlightModeIndicator.qml` - toolbar integration (main indicator)
 - `../../src/Toolbar/FlightModeMenuIndicator.qml` - toolbar integration (menu indicator)
 - `../../src/Vehicle/Vehicle.h/.cc` - extended `guidedModeOrbit(...)` to pass `orbits` and `velocityMps`
@@ -29,7 +37,7 @@ Because of that, this implementation does **not** rely on a fixed 45s timer for 
 
 - commands the orbit
 - counts completed revolutions locally from vehicle position updates around the orbit center
-- sends RTL when accumulated angle >= 5 turns
+- sends RTL (Smart RTL when supported) when accumulated angle >= 1 turn
 
 A long failsafe timeout is kept only as a safety fallback (not the normal completion condition).
 
