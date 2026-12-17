@@ -210,7 +210,7 @@ docker run --rm \
   cmake --build /project/build_22 --target all --parallel &&
   cmake --install /project/build_22 --config Release &&
   cmake --build /project/build_22 --target qgc-package'
-  ```
+```
 
 ### $\color{cyan}{\text{၈ ။ Ubuntu 24 Cache သိမ်းပြီး stable build မယ်}}$
 ```bash

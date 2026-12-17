@@ -1976,6 +1976,39 @@ void Vehicle::guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, 
     }
 }
 
+bool Vehicle::supportsGuidedVelocityControl() const
+{
+    return _firmwarePlugin && _firmwarePlugin->supportsGuidedVelocityControl(this);
+}
+
+bool Vehicle::guidedVelocityControlActive() const
+{
+    return _firmwarePlugin && _firmwarePlugin->isGuidedVelocityControlActive(this);
+}
+
+void Vehicle::enterGuidedVelocityControl()
+{
+    if (_firmwarePlugin) {
+        _firmwarePlugin->enterGuidedVelocityControl(this);
+    }
+}
+
+void Vehicle::sendGuidedVelocityYawRate(double vx, double vy, double vz, double yawRate)
+{
+    if (_firmwarePlugin) {
+        _firmwarePlugin->sendGuidedVelocityYawRate(
+            this, static_cast<float>(vx), static_cast<float>(vy),
+            static_cast<float>(vz), static_cast<float>(yawRate));
+    }
+}
+
+void Vehicle::leaveGuidedVelocityControl()
+{
+    if (_firmwarePlugin) {
+        _firmwarePlugin->leaveGuidedVelocityControl(this);
+    }
+}
+
 void Vehicle::guidedModeROI(const QGeoCoordinate& centerCoord)
 {
     if (!centerCoord.isValid()) {

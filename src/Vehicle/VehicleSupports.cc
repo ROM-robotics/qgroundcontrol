@@ -86,3 +86,8 @@ bool VehicleSupports::changeHeading() const
 {
     return _vehicle->firmwarePlugin()->isCapable(_vehicle, FirmwarePlugin::ChangeHeadingCapability);
 }
+
+bool VehicleSupports::guidedVelocityControl() const
+{
+    return _vehicle->firmwarePlugin()->supportsGuidedVelocityControl(_vehicle);
+}

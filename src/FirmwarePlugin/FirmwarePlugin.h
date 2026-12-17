@@ -200,6 +200,23 @@ public:
     /// Command vehicle to rotate towards specified location.
     virtual void guidedModeChangeHeading(Vehicle *vehicle, const QGeoCoordinate &headingCoord) const;
 
+    /// @return true when firmware supports streaming NED velocity + yaw-rate setpoints.
+    virtual bool supportsGuidedVelocityControl(const Vehicle * /*vehicle*/) const { return false; }
+
+    /// Enter the firmware's offboard/guided-velocity mode (non-blocking request).
+    virtual void enterGuidedVelocityControl(Vehicle * /*vehicle*/) const {}
+
+    /// @return true when the vehicle reports it is actively consuming guided velocity setpoints.
+    virtual bool isGuidedVelocityControlActive(const Vehicle * /*vehicle*/) const { return false; }
+
+    /// Publish one NED velocity + yaw-rate setpoint. The stream must be sent continuously
+    /// while external control is active.
+    virtual void sendGuidedVelocityYawRate(Vehicle * /*vehicle*/, float /*vx*/, float /*vy*/,
+                                            float /*vz*/, float /*yawRate*/) const {}
+
+    /// Request leaving guided velocity control (typically switching to Hold).
+    virtual void leaveGuidedVelocityControl(Vehicle * /*vehicle*/) const {}
+
     /// @return The minimum takeoff altitude (relative) for guided takeoff.
     virtual double minimumTakeoffAltitudeMeters(Vehicle* /*vehicle*/) const { return 3.048; }
 

@@ -47,6 +47,11 @@ public:
     void                guidedModeChangeGroundSpeedMetersSecond(Vehicle* vehicle, double groundspeed) const override;
     void                guidedModeChangeEquivalentAirspeedMetersSecond(Vehicle* vehicle, double airspeed_equiv) const override;
     void                guidedModeChangeHeading         (Vehicle* vehicle, const QGeoCoordinate &headingCoord) const override;
+    bool                supportsGuidedVelocityControl   (const Vehicle* vehicle) const override;
+    void                enterGuidedVelocityControl      (Vehicle* vehicle) const override;
+    bool                isGuidedVelocityControlActive   (const Vehicle* vehicle) const override;
+    void                sendGuidedVelocityYawRate       (Vehicle* vehicle, float vx, float vy, float vz, float yawRate) const override;
+    void                leaveGuidedVelocityControl      (Vehicle* vehicle) const override;
     void                startTakeoff                    (Vehicle* vehicle) const override;
     void                startMission                    (Vehicle* vehicle) const override;
     bool                isGuidedMode                    (const Vehicle* vehicle) const override;

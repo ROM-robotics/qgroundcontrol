@@ -323,6 +323,13 @@ public:
     ///     @param amslAltitude Desired vehicle altitude
     Q_INVOKABLE void guidedModeOrbit(const QGeoCoordinate& centerCoord, double radius, double amslAltitude, double orbits = qQNaN(), double velocityMps = qQNaN());
 
+    /// Firmware-abstracted guided NED velocity + yaw-rate control.
+    Q_INVOKABLE bool supportsGuidedVelocityControl() const;
+    Q_INVOKABLE bool guidedVelocityControlActive() const;
+    Q_INVOKABLE void enterGuidedVelocityControl();
+    Q_INVOKABLE void sendGuidedVelocityYawRate(double vx, double vy, double vz, double yawRate);
+    Q_INVOKABLE void leaveGuidedVelocityControl();
+
     /// Command vehicle to keep given point as ROI
     ///     @param centerCoord ROI coordinates
     Q_INVOKABLE void guidedModeROI(const QGeoCoordinate& centerCoord);
