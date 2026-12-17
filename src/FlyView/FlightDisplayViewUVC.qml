@@ -2,6 +2,7 @@ import QtQuick
 import QtMultimedia
 
 import QGroundControl
+import QGroundControl.Toolbar
 
 Rectangle {
     id:                 _root
@@ -64,5 +65,9 @@ Rectangle {
         id:             videoOutput
         anchors.fill:   parent
         fillMode:       VideoOutput.PreserveAspectCrop
+
+        BynDroneDetectionsOverlay {
+            videoOutput: videoOutput
+        }
     }
 }

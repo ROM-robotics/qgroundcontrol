@@ -8,6 +8,7 @@ qt_add_qml_module(ToolbarModule
         ArmedIndicator.qml
         BatteryIndicator.qml
         BynCatchConfirmDialog.qml
+        BynDroneDetectionsOverlay.qml
         EscIndicator.qml
         EscIndicatorPage.qml
         FlightModeIndicator.qml
@@ -38,15 +39,57 @@ qt_add_qml_module(ToolbarModule
     SOURCES
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.h
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.cc
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchStatus.h
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchStatus.cc
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.h
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.cc
     NO_PLUGIN
+)
+
+find_package(OpenCV REQUIRED)
+
+set(BYN_DRONE_DETECTOR_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+add_subdirectory(
+    "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector"
+    "${CMAKE_BINARY_DIR}/byn_drone_detector"
 )
 
 target_include_directories(ToolbarModule PRIVATE
     ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch
+    ${OpenCV_INCLUDE_DIRS}
 )
 
+target_compile_definitions(ToolbarModule PRIVATE
+    BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH="${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+)
+
+if(UNIX AND NOT APPLE)
+    set(BYN_DETECTOR_RUNTIME_DIR "${CMAKE_BINARY_DIR}/byn_drone_detector")
+    file(MAKE_DIRECTORY
+        "${BYN_DETECTOR_RUNTIME_DIR}/lib"
+        "${BYN_DETECTOR_RUNTIME_DIR}/model/yolov5"
+    )
+    file(COPY
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/third_party/onnxruntime/lib/libonnxruntime.so.1.18.1"
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/third_party/rom_sdk/lib/librom_tools.so.0"
+        DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/lib"
+    )
+    file(COPY
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+        DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/model/yolov5"
+    )
+    if(TARGET ${CMAKE_PROJECT_NAME})
+        set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY
+            BUILD_RPATH "$ORIGIN/../byn_drone_detector/lib"
+        )
+    endif()
+endif()
+
 target_link_libraries(ToolbarModule PRIVATE
+    Qt6::Multimedia
     Qt6::Positioning
+    byn_drone_detector
+    ${OpenCV_LIBS}
 )
 
 qt_add_resources(${CMAKE_PROJECT_NAME} toolbar_resources

@@ -1,4 +1,5 @@
 #include "BynCatchController.h"
+#include "BynCatchStatus.h"
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QDebug>
@@ -112,6 +113,7 @@ bool BynCatchController::start()
     _centerCoord = center;
     _running = true;
     emit runningChanged();
+    BynCatchStatus::instance()->setRunning(true);
 
     _setStatus(tr("BYN Catch: starting orbit (%1 turns, %2 m radius)").arg(_turns).arg(_radiusM, 0, 'f', 1));
 
@@ -161,6 +163,7 @@ void BynCatchController::_cleanup(bool stopFailsafe)
     if (_running) {
         _running = false;
         emit runningChanged();
+        BynCatchStatus::instance()->setRunning(false);
     }
 }
 

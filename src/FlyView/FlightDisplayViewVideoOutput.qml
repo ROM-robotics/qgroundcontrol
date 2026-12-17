@@ -2,8 +2,10 @@ import QtQuick
 import QtMultimedia
 
 import QGroundControl
+import QGroundControl.Toolbar
 
 VideoOutput {
+    id:             videoOutput
     objectName: "videoContent"
 
     // Do NOT set `orientation` here — VideoOutput composes orientation on top of the
@@ -25,5 +27,9 @@ VideoOutput {
                 }
             });
         }
+    }
+
+    BynDroneDetectionsOverlay {
+        videoOutput: videoOutput
     }
 }

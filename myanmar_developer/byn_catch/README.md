@@ -23,12 +23,25 @@ Custom "BYN Catch" flight-mode action for QGroundControl (UI + QML controller).
   3. tracks actual progress around the center by monitoring vehicle GPS bearing/position
   4. commands **RTL** (Smart RTL if the vehicle supports it) only after the requested turns are completed
 
+## Drone detection overlay
+
+While BYN Catch is running, `BynDroneDetectionsOverlay.qml` attaches a `BynDroneDetector` to the active video output and runs the `byn_drone_detector` YOLO model on incoming frames in a worker thread. Detected drones are drawn as green bounding boxes over the video, including the UVC/`/dev/video9` source. Detection stops and boxes are cleared as soon as BYN Catch stops.
+
+- The shared running state is exposed by the `BynCatchStatus` QML singleton.
+- The detector searches for `model/yolov5/drone_v1200.onnx` via `BYN_DRONE_DETECTOR_MODEL_PATH`, the source-tree default, or a copy next to the built executable.
+- The build copies the model and required bundled runtime libraries into the build tree so the binary can resolve them without relying on the container source mount.
+
 ## Files
 
 - `BynCatchController.{h,cc}` - C++ controller for BYN Catch
+- `BynCatchStatus.{h,cc}` - shared BYN Catch running state
+- `BynDroneDetector.{h,cc}` - threaded YOLO detector controller for video frames
+- `../../src/Toolbar/BynDroneDetectionsOverlay.qml` - green bounding-box overlay
 - `../../src/Toolbar/BynCatchConfirmDialog.qml` - confirmation dialog with radius/turns/speed inputs
 - `../../src/Toolbar/FlightModeIndicator.qml` - toolbar integration (main indicator)
 - `../../src/Toolbar/FlightModeMenuIndicator.qml` - toolbar integration (menu indicator)
+- `../../src/FlyView/FlightDisplayViewVideoOutput.qml` - stream video output overlay attachment
+- `../../src/FlyView/FlightDisplayViewUVC.qml` - UVC video output overlay attachment
 - `../../src/Vehicle/Vehicle.h/.cc` - extended `guidedModeOrbit(...)` to pass `orbits` and `velocityMps`
 
 ## PX4 v1.17 note
