@@ -8,7 +8,11 @@
 #include "PlanViewSettings.h"
 #include "ParameterManager.h"
 #include "Vehicle.h"
+#include "VehicleLinkManager.h"
+#include "MAVLinkProtocol.h"
+#include "LinkInterface.h"
 
+#include <QtCore/QDateTime>
 #include <QtCore/QString>
 
 #include "px4_custom_mode.h"
@@ -554,6 +558,92 @@ void PX4FirmwarePlugin::guidedModeChangeHeading(Vehicle* vehicle, const QGeoCoor
         radians,                                // change heading
         NAN, NAN, NAN                           // no change lat, lon, alt
     );
+}
+
+bool PX4FirmwarePlugin::supportsGuidedVelocityControl(const Vehicle* vehicle) const
+{
+    return vehicle && (vehicle->multiRotor() || vehicle->vtol());
+}
+
+void PX4FirmwarePlugin::enterGuidedVelocityControl(Vehicle* vehicle) const
+{
+    if (!vehicle) {
+        return;
+    }
+    const uint32_t role = static_cast<uint32_t>(PX4CustomMode::OFFBOARD);
+    vehicle->sendMavCommand(
+        vehicle->defaultComponentId(),
+        MAV_CMD_DO_SET_MODE,
+        false,
+        static_cast<float>(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
+        static_cast<float>(role));
+}
+
+bool PX4FirmwarePlugin::isGuidedVelocityControlActive(const Vehicle* vehicle) const
+{
+    if (!vehicle) {
+        return false;
+    }
+    px4_custom_mode mode{};
+    mode.data = vehicle->customMode();
+    return mode.main_mode == PX4_CUSTOM_MAIN_MODE_OFFBOARD;
+}
+
+void PX4FirmwarePlugin::sendGuidedVelocityYawRate(
+    Vehicle* vehicle, float vx, float vy, float vz, float yawRate) const
+{
+    if (!vehicle) {
+        return;
+    }
+    SharedLinkInterfacePtr sharedLink = vehicle->vehicleLinkManager()->primaryLink().lock();
+    if (!sharedLink) {
+        return;
+    }
+
+    // Ignore position, acceleration, force and yaw; use velocity and yaw-rate only.
+    constexpr uint16_t kVelocityYawRateMask =
+        POSITION_TARGET_TYPEMASK_X_IGNORE |
+        POSITION_TARGET_TYPEMASK_Y_IGNORE |
+        POSITION_TARGET_TYPEMASK_Z_IGNORE |
+        POSITION_TARGET_TYPEMASK_AX_IGNORE |
+        POSITION_TARGET_TYPEMASK_AY_IGNORE |
+        POSITION_TARGET_TYPEMASK_AZ_IGNORE |
+        POSITION_TARGET_TYPEMASK_FORCE_SET |
+        POSITION_TARGET_TYPEMASK_YAW_IGNORE;
+
+    mavlink_set_position_target_local_ned_t cmd{};
+    cmd.time_boot_ms = static_cast<uint32_t>(QDateTime::currentMSecsSinceEpoch());
+    cmd.target_system = static_cast<uint8_t>(vehicle->id());
+    cmd.target_component = static_cast<uint8_t>(vehicle->defaultComponentId());
+    cmd.coordinate_frame = MAV_FRAME_LOCAL_NED;
+    cmd.type_mask = kVelocityYawRateMask;
+    cmd.vx = vx;
+    cmd.vy = vy;
+    cmd.vz = vz;
+    cmd.yaw_rate = yawRate;
+
+    mavlink_message_t msg{};
+    mavlink_msg_set_position_target_local_ned_encode_chan(
+        static_cast<uint8_t>(MAVLinkProtocol::instance()->getSystemId()),
+        static_cast<uint8_t>(MAVLinkProtocol::getComponentId()),
+        sharedLink->mavlinkChannel(),
+        &msg,
+        &cmd);
+    (void)vehicle->sendMessageOnLinkThreadSafe(sharedLink.get(), msg);
+}
+
+void PX4FirmwarePlugin::leaveGuidedVelocityControl(Vehicle* vehicle) const
+{
+    if (!vehicle) {
+        return;
+    }
+    const uint32_t hold = static_cast<uint32_t>(PX4CustomMode::AUTO_LOITER);
+    vehicle->sendMavCommand(
+        vehicle->defaultComponentId(),
+        MAV_CMD_DO_SET_MODE,
+        false,
+        static_cast<float>(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
+        static_cast<float>(hold));
 }
 
 void PX4FirmwarePlugin::startTakeoff(Vehicle* vehicle) const

@@ -20,6 +20,29 @@ RowLayout {
         activeVehicle: _root.activeVehicle
     }
 
+    QGCPopupDialogFactory {
+        id: bynCatchDialogFactory
+        dialogComponent: bynCatchDialogComponent
+    }
+
+    Component {
+        id: bynCatchDialogComponent
+
+        BynCatchConfirmDialog {
+            radiusM:           bynCatch.radiusM
+            turns:             bynCatch.turns
+            speedMps:          bynCatch.speedMps
+            failsafeTimeoutMin: bynCatch.failsafeTimeoutMin
+
+            onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin) {
+                bynCatch.radiusM = newRadiusM
+                bynCatch.turns = newTurns
+                bynCatch.failsafeTimeoutMin = newFailsafeTimeoutMin
+                bynCatch.start()
+            }
+        }
+    }
+
     QGCLabel {
         text: bynCatch.running ? qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns) : ""
         visible: bynCatch.running
@@ -124,8 +147,8 @@ RowLayout {
 
                             onClicked: {
                                 if (modelData === "BYN Catch") {
-                                    bynCatch.start()
                                     indicatorDrawer.close()
+                                    bynCatchDialogFactory.open()
                                 } else {
                                     activeVehicle.flightMode = text
                                     indicatorDrawer.close()
