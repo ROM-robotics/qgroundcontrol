@@ -129,7 +129,7 @@ if(LINUX AND QGC_META_VR_QGCS_APPIMAGE_SOURCE)
     )
     add_dependencies(${CMAKE_PROJECT_NAME} QGCMetaVrQgcAppImage)
     install(PROGRAMS "${QGC_META_VR_QGCS_APPIMAGE_SOURCE}"
-        DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/meta_vr_qgcs"
         RENAME "meta-vr-qgcs.AppImage"
     )
 endif()

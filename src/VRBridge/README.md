@@ -80,6 +80,8 @@ Shared-memory layout (version 1, both sides must match):
   if the writer reused the slot.
 - `meta-vr-qgcs` scales the source resolution to its profile `video.width` ×
   `video.height` swapchain size and reports `video_state: "live WxH (QGC)"`.
+  The status is read directly from the shared-memory header, so it shows live
+  even while OpenXR initialization is waiting for the WiVRn headset connection.
 
 ## Settings and environment
 

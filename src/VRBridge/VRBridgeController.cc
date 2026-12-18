@@ -104,7 +104,9 @@ QString VRBridgeController::_defaultExecutablePath()
 
     const QDir appDir(QCoreApplication::applicationDirPath());
     const QStringList candidates = {
-        // Bundled AppImage copied next to QGC by CMake (install / build tree).
+        // Bundled AppImage installed under share (kept out of usr/bin so outer
+        // AppImage tooling never rewrites the nested AppImage ELF payload).
+        appDir.absoluteFilePath(QStringLiteral("../share/meta_vr_qgcs/meta-vr-qgcs.AppImage")),
         appDir.absoluteFilePath(QStringLiteral("meta-vr-qgcs.AppImage")),
         appDir.absoluteFilePath(QStringLiteral("../meta-vr-qgcs.AppImage")),
         appDir.absoluteFilePath(QStringLiteral("meta-vr-qgcs")),
@@ -188,9 +190,15 @@ void VRBridgeController::_loadSettings()
     QSettings settings;
     settings.beginGroup(QString::fromLatin1(kSettingsGroup));
 
-    _executablePath = settings.contains(QStringLiteral("executablePath"))
-        ? settings.value(QStringLiteral("executablePath")).toString()
-        : _defaultExecutablePath();
+    const QString savedExecutablePath = settings.value(QStringLiteral("executablePath")).toString();
+    const QFileInfo savedExecutableInfo(savedExecutablePath);
+    if (!savedExecutablePath.isEmpty() &&
+        !savedExecutablePath.contains(QStringLiteral("/.mount_")) &&
+        savedExecutableInfo.exists() && savedExecutableInfo.isExecutable()) {
+        _executablePath = savedExecutablePath;
+    } else {
+        _executablePath = _defaultExecutablePath();
+    }
     _configPath = settings.contains(QStringLiteral("configPath"))
         ? settings.value(QStringLiteral("configPath")).toString()
         : _defaultConfigPath();
@@ -212,7 +220,10 @@ void VRBridgeController::_saveSettings() const
 {
     QSettings settings;
     settings.beginGroup(QString::fromLatin1(kSettingsGroup));
-    settings.setValue(QStringLiteral("executablePath"), _executablePath);
+    const QString executableToSave = _executablePath.contains(QStringLiteral("/.mount_"))
+        ? QString()
+        : _executablePath;
+    settings.setValue(QStringLiteral("executablePath"), executableToSave);
     settings.setValue(QStringLiteral("configPath"), _configPath);
     settings.setValue(QStringLiteral("videoSourceMode"), _videoSourceMode);
     settings.setValue(QStringLiteral("videoUri"), _videoUri);

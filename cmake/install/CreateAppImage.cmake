@@ -166,6 +166,18 @@ foreach(_dir IN LISTS _private_lib_dirs)
     set(ENV{LD_LIBRARY_PATH} "${_dir}:$ENV{LD_LIBRARY_PATH}")
 endforeach()
 
+# The bundled meta-vr-qgcs AppImage is a nested AppImage/ELF payload. Keep it
+# outside AppDir while linuxdeploy runs so its tools do not rewrite the nested
+# AppImage runtime; restore it before appimagetool packs AppDir.
+set(_qgc_meta_vr_bundled_appimage "${APPDIR_PATH}/usr/share/meta_vr_qgcs/meta-vr-qgcs.AppImage")
+set(_qgc_meta_vr_staged_appimage "${QGC_APPIMAGE_BUILD_DIR}/meta-vr-qgcs.AppImage.appimage-stage")
+set(_qgc_meta_vr_restore_appimage FALSE)
+if(EXISTS "${_qgc_meta_vr_bundled_appimage}")
+    file(RENAME "${_qgc_meta_vr_bundled_appimage}" "${_qgc_meta_vr_staged_appimage}")
+    set(_qgc_meta_vr_restore_appimage TRUE)
+endif()
+file(REMOVE "${APPDIR_PATH}/usr/bin/meta-vr-qgcs.AppImage")
+
 execute_process(
     COMMAND "${LINUXDEPLOY_PATH}"
             --appdir "${APPDIR_PATH}"
@@ -177,6 +189,15 @@ execute_process(
     COMMAND_ECHO STDOUT
     COMMAND_ERROR_IS_FATAL ANY
 )
+
+if(_qgc_meta_vr_restore_appimage)
+    file(MAKE_DIRECTORY "${APPDIR_PATH}/usr/share/meta_vr_qgcs")
+    file(RENAME "${_qgc_meta_vr_staged_appimage}" "${_qgc_meta_vr_bundled_appimage}")
+    file(CHMOD "${_qgc_meta_vr_bundled_appimage}" FILE_PERMISSIONS
+        OWNER_READ OWNER_WRITE OWNER_EXECUTE
+        GROUP_READ GROUP_EXECUTE
+        WORLD_READ WORLD_EXECUTE)
+endif()
 
 # ============================================================================
 # Build Final AppImage

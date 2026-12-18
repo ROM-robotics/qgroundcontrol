@@ -235,7 +235,13 @@ Shared-memory layout (version 1):
 - Frame ပြောင်းလဲခြင်း/orientation normalization နှင့် shared-memory copy ကို
   QGC worker thread က လုပ်သဖြင့် GUI thread မနှောင့်နှေးပါ။
 - ဖရိမ်မဝင်သေးလျှင် dialog တွင် `waiting for QGC frames`၊ ရလာလျှင်
-  `live <width>x<height> (QGC)` ဟု ပြသည်။
+  `live <width>x<height> (QGC)` ဟု ပြသည်။ OpenXR runtime/headset ကို
+  စောင့်နေချိန်တွင်လည်း shared-memory header ကို တိုက်ရိုက်စစ်ပြီး
+  `live WxH (QGC)` ကို ချက်ချင်းပြသည်။
+- Quest/headset မချိတ်ရသေးလျှင် companion ၏ state သည်
+  `starting — Waiting for OpenXR runtime/headset` ဖြစ်နိုင်သည်။ WiVRn
+  client မှ host ကို connect လုပ်ပြီးမှ OpenXR session စတင်ပြီး VR quad
+  ပေါ်တွင် ဗီဒီယိုပြမည်။
 
 ### ၇.၂။ Direct stream — RTSP / UDP (GStreamer)
 
@@ -316,7 +322,10 @@ gst-launch-1.0 rtspsrc location=rtsp://192.168.1.50:8554/main latency=100 \
    - `FPS` — VR loop FPS / video FPS
 6. Quest ကို ဆောင်းထားလျှင်:
    - ရှေ့တွင် **world-locked video quad** (ဗီဒီယို) ပေါ်မည်
-   - မျက်လုံးအောက်ဘက်တွင် **head-locked HUD** (telemetry၊ link၊ controller၊ FPS) ပေါ်မည်
+   - Default အနေဖြင့် HUD စာသားများကို ပိတ်ထားသဖြင့် ဗီဒီယိုသပ်သပ်ရပ်ရပ်သာ ပေါ်မည်။
+     Telemetry HUD ပြန်ပြချင်လျှင် profile (`profiles/app.yaml`) ထဲတွင်
+     `hud.enabled: true` သတ်မှတ်ပါ (သို့မဟုတ် `--no-hud` မပေးဘဲ သီးသန့်
+     profile သုံးပါ)။
 7. Button များ:
 
 | Button | လုပ်ဆောင်ချက် |
@@ -481,6 +490,9 @@ ss -ulpn | grep -E '14445|14551'
 - `Video source` သည် `QGC Video View` ဖြစ်လျှင် QGC ၏ Video View တွင် video
   အမှန်တကယ် ပေါ်နေကြောင်း (analog/digital receiver သို့မဟုတ် `/dev/video9`
   စသည်) စစ်ပါ။ QGC Video Settings တွင် video source enable ဖြစ်ရမည်။
+  QGC Video View ပေါ်နေပြီး dialog တွင် `live WxH (QGC)` ပြလျှင် shared-memory
+  ဖရိမ်များ ရောက်နေပြီဖြစ်ပြီး VR မပေါ်သေးတာက OpenXR/Quest connection
+  (state တွင် `Waiting for OpenXR runtime/headset`) ကြောင့်ဖြစ်နိုင်သည်။
 - QGC dialog တွင် `Video` status က `waiting for QGC frames` ဖြစ်နေလျှင် QGC
   Video View ဖရိမ် မထွက်သေးခြင်း သို့မဟုတ် shared-memory path မကိုက်ခြင်း
   ဖြစ်နိုင်သည်။ `ls -l /dev/shm/qgc-vr-video-*.shm` ဖြင့် file ရှိကြောင်း
