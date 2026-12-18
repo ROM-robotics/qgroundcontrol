@@ -1,6 +1,6 @@
 # BYN Catch
 
-Custom **BYN Catch** flight-mode workflow for QGroundControl: orbit search, operator click-to-track, PX4 Offboard velocity/yaw-rate handoff, and PNG-only vision pursuit using the bundled `byn_drone_detector` and `byn_drone_follower` libraries.
+Custom **BYN Catch** flight-mode workflow for QGroundControl: orbit search or manual position search, operator click-to-track, PX4 Offboard velocity/yaw-rate handoff, and PNG-only vision pursuit using the bundled `byn_drone_detector` and `byn_drone_follower` libraries.
 
 ## Flight workflow
 
@@ -11,10 +11,11 @@ Custom **BYN Catch** flight-mode workflow for QGroundControl: orbit search, oper
    - failsafe timeout: **10 min**
    - orbit speed: fixed **1 m/s**
    - the warning label appears when the estimated orbit time exceeds the failsafe timeout
+   - **Position search (manual flight, no orbit)** checkbox: when checked, orbit radius/turns are disabled and the vehicle is not commanded to orbit
    - BYN Catch starts only after pressing **Confirm**
-3. `BynCatchController` starts guided orbit (`MAV_CMD_DO_ORBIT`) and locally counts revolutions around the captured center until either:
-   - the operator clicks a detected drone box (catch handoff), or
-   - the requested turns complete (failsafe RTL path).
+3. `BynCatchController` runs the selected search mode:
+   - **Orbit search**: starts guided orbit (`MAV_CMD_DO_ORBIT`) and locally counts revolutions around the captured center until the operator clicks a detected drone box (catch handoff) or the requested turns complete (failsafe RTL path).
+   - **Position search**: skips `MAV_CMD_DO_ORBIT` and turn counting; the aircraft remains in its current flight mode so the operator can fly/position it manually while the detection overlay stays active. Failsafe timeout still triggers RTL, and cancelling during search leaves the current flight mode unchanged.
 4. While BYN Catch is running, the active Video View source (UVC `/dev/video9`, QtMultimedia, or streamed video output) feeds the shared `BynDroneDetector` worker. YOLO detections are drawn as green boxes.
 5. Clicking a green box selects the exact displayed frame sequence/box snapshot:
    - the selected box turns red immediately,
@@ -46,6 +47,15 @@ Custom **BYN Catch** flight-mode workflow for QGroundControl: orbit search, oper
     - waits for Hold confirmation (or confirmed exit from Offboard) before stopping the stream,
     - never stops the stream abruptly while the vehicle is still in Offboard.
 11. Failsafe timeout remains the RTL path; active catch streams zero until RTL/Offboard exit is confirmed, then stops streaming.
+
+## Search modes
+
+| Mode | Command during search | Turn counting | Operator controls vehicle? | Failsafe | Cancel during search |
+|---|---|---|---|---|---|
+| Orbit Search (default) | `MAV_CMD_DO_ORBIT` | Yes | Orbit command controls path | RTL | Requests Hold |
+| Position Search | None | No | Yes — current Position/Hold mode with RC/QGC | RTL | Leaves current flight mode unchanged |
+
+In both modes the detection overlay and click-to-catch handoff are identical; once a green box is clicked the controller enters `CATCH_HANDOFF`, seeds the NED velocity stream, requests Offboard, confirms it, and blends into PNG tracking.
 
 ## Firmware abstraction
 

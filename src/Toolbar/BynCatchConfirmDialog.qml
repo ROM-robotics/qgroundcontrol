@@ -14,11 +14,14 @@ QGCPopupDialog {
     property int  turns:             1
     property real speedMps:          1
     property int  failsafeTimeoutMin: 10
+    property bool positionSearch:    false
 
-    signal confirmed(real radiusM, int turns, int failsafeTimeoutMin)
+    signal confirmed(real radiusM, int turns, int failsafeTimeoutMin, bool positionSearch)
 
     readonly property real _margin:     ScreenTools.defaultFontPixelWidth / 2
     readonly property real _fieldWidth: ScreenTools.defaultFontPixelWidth * 15
+    readonly property color _luxuryBlue:     "#0B1F3A"
+    readonly property color _luxuryBlueText: "#FFFFFF"
 
     readonly property real _estimatedOrbitMin: {
         const radiusValue = Number(radiusField.text)
@@ -30,6 +33,9 @@ QGCPopupDialog {
     }
 
     readonly property bool _failsafeBeforeComplete: {
+        if (root.positionSearch) {
+            return false
+        }
         const failsafeValue = Number(failsafeField.text)
         if (!isFinite(failsafeValue) || failsafeValue < 1 || !isFinite(root._estimatedOrbitMin)) {
             return false
@@ -44,13 +50,15 @@ QGCPopupDialog {
         const turnsValue = Number(turnsField.text)
         const failsafeValue = Number(failsafeField.text)
 
-        if (!isFinite(radiusValue) || radiusValue <= 0) {
-            errorLabel.text = qsTr("Radius must be greater than 0 m.")
-            return false
-        }
-        if (!isFinite(turnsValue) || turnsValue < 1 || Math.floor(turnsValue) !== turnsValue) {
-            errorLabel.text = qsTr("Turns must be a whole number of at least 1.")
-            return false
+        if (!root.positionSearch) {
+            if (!isFinite(radiusValue) || radiusValue <= 0) {
+                errorLabel.text = qsTr("Radius must be greater than 0 m.")
+                return false
+            }
+            if (!isFinite(turnsValue) || turnsValue < 1 || Math.floor(turnsValue) !== turnsValue) {
+                errorLabel.text = qsTr("Turns must be a whole number of at least 1.")
+                return false
+            }
         }
         if (!isFinite(failsafeValue) || failsafeValue < 1 || Math.floor(failsafeValue) !== failsafeValue) {
             errorLabel.text = qsTr("Failsafe timeout must be a whole number of at least 1 minute.")
@@ -58,12 +66,30 @@ QGCPopupDialog {
         }
 
         errorLabel.text = ""
-        confirmed(radiusValue, turnsValue, failsafeValue)
+        confirmed(root.positionSearch ? root.radiusM : radiusValue,
+                  root.positionSearch ? root.turns : turnsValue,
+                  failsafeValue,
+                  root.positionSearch)
         return true
     }
 
     ColumnLayout {
         spacing: _margin
+
+        QGCCheckBox {
+            id:                 positionSearchCheckBox
+            Layout.fillWidth:   true
+            text:               qsTr("Position search (manual flight, no orbit)")
+            checked:            root.positionSearch
+            onToggled:          root.positionSearch = positionSearchCheckBox.checked
+        }
+
+        QGCLabel {
+            Layout.fillWidth:   true
+            wrapMode:           Text.WordWrap
+            visible:            root.positionSearch
+            text:               qsTr("Vehicle will not orbit. Fly manually in the current flight mode and click a detected target to start catch handoff. Failsafe timeout still triggers RTL.")
+        }
 
         GridLayout {
             columns:       2
@@ -77,6 +103,8 @@ QGCPopupDialog {
             QGCTextField {
                 id:                 radiusField
                 Layout.preferredWidth: root._fieldWidth
+                enabled:            !root.positionSearch
+                opacity:            root.positionSearch ? 0.5 : 1.0
                 text:               root.radiusM.toString()
                 numericValuesOnly:  true
                 validator:          DoubleValidator {
@@ -93,6 +121,8 @@ QGCPopupDialog {
             QGCTextField {
                 id:                 turnsField
                 Layout.preferredWidth: root._fieldWidth
+                enabled:            !root.positionSearch
+                opacity:            root.positionSearch ? 0.5 : 1.0
                 text:               root.turns.toString()
                 numericValuesOnly:  true
                 validator:          IntValidator {
@@ -146,13 +176,17 @@ QGCPopupDialog {
             }
 
             QGCButton {
-                text:       qsTr("Cancel")
-                onClicked:  root.close()
+                text:            qsTr("Cancel")
+                backgroundColor: root._luxuryBlue
+                textColor:       root._luxuryBlueText
+                onClicked:       root.close()
             }
 
             QGCButton {
-                text:       qsTr("Confirm")
-                primary:    true
+                text:            qsTr("Confirm")
+                primary:         true
+                backgroundColor: root._luxuryBlue
+                textColor:       root._luxuryBlueText
                 onClicked: {
                     if (root._confirmValues()) {
                         root.close()

@@ -8,6 +8,9 @@ VideoOutput {
     id:             videoOutput
     objectName: "videoContent"
 
+    // True when this is the active primary video output mirrored to the VR companion.
+    property bool vrVideoActive: true
+
     // Do NOT set `orientation` here — VideoOutput composes orientation on top of the
     // QVideoFrame's own rotation()/mirrored() metadata that qgcqvideosink forwards from
     // GstVideoOrientationMeta. Setting it would double-rotate any stream with orientation tags.
@@ -31,5 +34,10 @@ VideoOutput {
 
     BynDroneDetectionsOverlay {
         videoOutput: videoOutput
+    }
+
+    VRVideoSinkBinding {
+        sourceVideoOutput: videoOutput
+        active:            videoOutput.vrVideoActive
     }
 }

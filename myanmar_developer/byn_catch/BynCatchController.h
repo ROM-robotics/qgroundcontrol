@@ -28,6 +28,7 @@ class BynCatchController : public QObject
 
     Q_PROPERTY(QObject* activeVehicle READ activeVehicle WRITE setActiveVehicle NOTIFY activeVehicleChanged)
     Q_PROPERTY(bool running READ running NOTIFY runningChanged)
+    Q_PROPERTY(bool positionSearch READ positionSearch WRITE setPositionSearch NOTIFY positionSearchChanged)
     Q_PROPERTY(double radiusM READ radiusM WRITE setRadiusM NOTIFY radiusMChanged)
     Q_PROPERTY(int turns READ turns WRITE setTurns NOTIFY turnsChanged)
     Q_PROPERTY(double speedMps READ speedMps WRITE setSpeedMps NOTIFY speedMpsChanged)
@@ -44,6 +45,8 @@ public:
     void setActiveVehicle(QObject* vehicle);
 
     bool running() const { return _running; }
+    bool positionSearch() const { return _positionSearch; }
+    void setPositionSearch(bool positionSearch);
     double radiusM() const { return _radiusM; }
     void setRadiusM(double radiusM);
     int turns() const { return _turns; }
@@ -63,6 +66,7 @@ public:
 signals:
     void activeVehicleChanged();
     void runningChanged();
+    void positionSearchChanged();
     void radiusMChanged();
     void turnsChanged();
     void speedMpsChanged();
@@ -89,6 +93,7 @@ private:
     enum class State {
         Idle,
         OrbitSearch,
+        PositionSearch,
         CatchHandoff,
         CatchTracking,
         Coast,
@@ -140,6 +145,7 @@ private:
 
     QPointer<QObject> _activeVehicle;
     bool _running = false;
+    bool _positionSearch = false;
     double _radiusM = 200.0;
     int _turns = 1;
     double _speedMps = 1.0;

@@ -210,11 +210,21 @@ void BynCatchController::setFailsafeTimeoutMin(int minutes)
     emit failsafeTimeoutMinChanged();
 }
 
+void BynCatchController::setPositionSearch(bool positionSearch)
+{
+    if (_running || _positionSearch == positionSearch) {
+        return;
+    }
+    _positionSearch = positionSearch;
+    emit positionSearchChanged();
+}
+
 QString BynCatchController::stateName() const
 {
     switch (_state) {
     case State::Idle: return QStringLiteral("IDLE");
     case State::OrbitSearch: return QStringLiteral("ORBIT_SEARCH");
+    case State::PositionSearch: return QStringLiteral("POSITION_SEARCH");
     case State::CatchHandoff: return QStringLiteral("CATCH_HANDOFF");
     case State::CatchTracking: return QStringLiteral("CATCH_TRACKING");
     case State::Coast: return QStringLiteral("COAST");
@@ -235,16 +245,20 @@ bool BynCatchController::start()
         return false;
     }
 
-    const QGeoCoordinate center = _vehicleCoordinate();
-    if (!center.isValid()) {
-        _setStatus(tr("BYN Catch: invalid vehicle position"));
-        return false;
-    }
+    QGeoCoordinate center;
+    double amslAlt = 0.0;
+    if (!_positionSearch) {
+        center = _vehicleCoordinate();
+        if (!center.isValid()) {
+            _setStatus(tr("BYN Catch: invalid vehicle position"));
+            return false;
+        }
 
-    const double amslAlt = _vehicleAltitudeAmsl();
-    if (qIsNaN(amslAlt)) {
-        _setStatus(tr("BYN Catch: invalid altitude"));
-        return false;
+        amslAlt = _vehicleAltitudeAmsl();
+        if (qIsNaN(amslAlt)) {
+            _setStatus(tr("BYN Catch: invalid altitude"));
+            return false;
+        }
     }
 
     _resetProgress();
@@ -258,12 +272,17 @@ bool BynCatchController::start()
     _offboardRequested = false;
     _offboardConfirmed = false;
     _stopKind = StopKind::None;
-    _setState(State::OrbitSearch);
+    _setState(_positionSearch ? State::PositionSearch : State::OrbitSearch);
     emit runningChanged();
     BynCatchStatus::instance()->setRunning(true);
 
-    _setStatus(tr("BYN Catch: starting orbit (%1 turns, %2 m radius)").arg(_turns).arg(_radiusM, 0, 'f', 1));
+    if (_positionSearch) {
+        _setStatus(tr("BYN Catch: position search — fly manually and click a detected target"));
+        _failsafeTimer.start();
+        return true;
+    }
 
+    _setStatus(tr("BYN Catch: starting orbit (%1 turns, %2 m radius)").arg(_turns).arg(_radiusM, 0, 'f', 1));
     // PX4 v1.17 DO_ORBIT does not auto-complete after N turns (param4 unused by orbit task).
     // We command orbit and track completed revolutions locally until the operator selects a
     // detection (handoff) or the requested turns complete (RTL).
@@ -383,7 +402,7 @@ void BynCatchController::_finishAndRtl(const QString& reason)
 
 void BynCatchController::_beginCatchHandoff()
 {
-    if (!_running || _state != State::OrbitSearch) {
+    if (!_running || (_state != State::OrbitSearch && _state != State::PositionSearch)) {
         return;
     }
 
@@ -573,6 +592,7 @@ void BynCatchController::_beginStopTransition(bool rtl, const QString& reason)
         return;
     }
 
+    const State previousState = _state;
     const auto now = std::chrono::steady_clock::now();
     _stopKind = rtl ? StopKind::Rtl : StopKind::Hold;
     _stopRequestedAt = now;
@@ -621,7 +641,7 @@ void BynCatchController::_beginStopTransition(bool rtl, const QString& reason)
 
     if (rtl) {
         _requestRtlMode(vehicle);
-    } else {
+    } else if (previousState != State::PositionSearch) {
         _requestHoldMode(vehicle);
     }
     _controlTimer.stop();
@@ -723,6 +743,7 @@ void BynCatchController::_streamVelocitySetpoint()
     case State::HoverLost:
     case State::Stop:
     case State::OrbitSearch:
+    case State::PositionSearch:
     case State::Idle:
     default:
         output = {};
@@ -902,7 +923,7 @@ void BynCatchController::_onVehicleMavCommandResult(int /*vehicleId*/, int /*com
     }
 
     if (command == kMavCmdDoOrbit) {
-        if (result != kMavResultAccepted) {
+        if (result != kMavResultAccepted && !_positionSearch) {
             _beginStopTransition(false, tr("BYN Catch: orbit command rejected (%1), cancelling").arg(result));
         }
         return;
@@ -930,6 +951,11 @@ void BynCatchController::_onVehicleFlightModeChanged(const QString& flightMode)
     Vehicle* vehicle = _vehicle();
     const QString holdMode = vehicle ? vehicle->pauseFlightMode() : QString();
     const bool isHoldMode = !holdMode.isEmpty() && flightMode == holdMode;
+
+    if (_state == State::PositionSearch) {
+        // Position search is flown manually; mode changes belong to the operator.
+        return;
+    }
 
     if (_state == State::OrbitSearch) {
         // Orbit start may itself change the mode; only treat an explicit switch
@@ -967,7 +993,7 @@ void BynCatchController::_onStatusTrackingChanged()
         return;
     }
     BynCatchStatus* status = BynCatchStatus::instance();
-    if (status->tracking() && _state == State::OrbitSearch) {
+    if (status->tracking() && (_state == State::OrbitSearch || _state == State::PositionSearch)) {
         _beginCatchHandoff();
     }
 }
@@ -976,7 +1002,7 @@ void BynCatchController::_onStatusTrackingObservation(
     quint64 /*sequence*/, const QVariantMap& box, bool lost, qint64 stampNs)
 {
     if (!_running || _state == State::Stop || _state == State::Idle ||
-        _state == State::OrbitSearch) {
+        _state == State::OrbitSearch || _state == State::PositionSearch) {
         return;
     }
 
@@ -1042,8 +1068,9 @@ void BynCatchController::_onStatusTrackingInitFailed(const QString& reason)
     if (!_running || _state == State::Stop || _state == State::Idle) {
         return;
     }
-    if (_state == State::CatchHandoff || _state == State::CatchTracking ||
-        _state == State::Coast || _state == State::HoverLost) {
+    if (_state == State::PositionSearch || _state == State::CatchHandoff ||
+        _state == State::CatchTracking || _state == State::Coast ||
+        _state == State::HoverLost) {
         _beginStopTransition(false, tr("BYN Catch: tracker init failed (%1)").arg(reason));
     }
 }
@@ -1072,6 +1099,7 @@ void BynCatchController::_onControlTick()
         break;
     case State::Idle:
     case State::OrbitSearch:
+    case State::PositionSearch:
         break;
     }
 }

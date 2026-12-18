@@ -82,7 +82,9 @@ flowchart LR
     classDef stop fill:#C62828,stroke:#8E0000,color:#FFFFFF,stroke-width:2px;
 
     IDLE["IDLE"]:::idle -->|Confirm + orbit command OK| ORBIT["ORBIT_SEARCH"]:::orbit
+    IDLE -->|Confirm + Position search| POSITION["POSITION_SEARCH"]:::orbit
     ORBIT -->|Green box click<br/>tracker init requested| HANDOFF["CATCH_HANDOFF"]:::handoff
+    POSITION -->|Green box click<br/>tracker init requested| HANDOFF
     HANDOFF -->|Offboard confirmed| TRACK["CATCH_TRACKING"]:::track
     TRACK -->|Tracker lost / vision timeout| COAST["COAST"]:::loss
     COAST -->|Fresh valid observation| TRACK
@@ -92,6 +94,7 @@ flowchart LR
     COAST -->|Cancel / manual stop / failsafe| STOP
     HOVER -->|Cancel / manual stop / failsafe| STOP
     ORBIT -->|Turns complete / failsafe / cancel| STOP
+    POSITION -->|Failsafe / cancel<br/>current mode unchanged| STOP
     STOP -->|Hold or RTL confirmed<br/>or vehicle က Offboard မှ ထွက်ပြီး confirm ဖြစ်| IDLE
     HOVER -.->|Remain HOVER_LOST<br/>fresh target ပြန်လာလျှင်လည်း<br/>automatic recovery မလုပ်| HOVER
 ```
@@ -102,6 +105,7 @@ flowchart LR
 |---|---|---|
 | `IDLE` | BYN Catch မလုပ်ဆောင်နေသော အခြေအနေ | Confirm + orbit command အောင်မြင်လျှင် `ORBIT_SEARCH` |
 | `ORBIT_SEARCH` | Vehicle က orbit လှည့်နေပြီး local bearing/turn count ကို စောင့်ကြည့်နေသည်။ Video overlay တွင် green detection များ ပြသည် | Click → `CATCH_HANDOFF`; turns ပြည့်/failsafe/cancel → `STOP` |
+| `POSITION_SEARCH` | Orbit command မပို့ဘဲ operator က current Position/Hold mode နဲ့ manual မောင်းနေစဉ် detection overlay ကို run ပေးသည်။ Turn count မလုပ်ပါ | Click → `CATCH_HANDOFF`; failsafe RTL / cancel → `STOP` (cancel လျှင် current flight mode ကို မပြောင်းပါ) |
 | `CATCH_HANDOFF` | Click ရွေးထားသော target အတွက် velocity seed stream နှင့် Offboard mode handoff ကို လုပ်နေသည် | Offboard confirmed → `CATCH_TRACKING`; timeout/reject/tracker init fail → `STOP` |
 | `CATCH_TRACKING` | Offboard တွင် tracker observation များကို follower ထံပေးပြီး PNG velocity + yaw-rate setpoint stream လုပ်နေသည် | Vision lost → `COAST`; cancel/manual/failsafe → `STOP` |
 | `COAST` | Vision loss ဖြစ်ပြီး last coast velocity ကို timeout အထိ ထိန်းနေသည်။ Yaw rate ကို 0 ထားသည် | Fresh valid observation → `CATCH_TRACKING`; coast timeout → `HOVER_LOST`; cancel/failsafe → `STOP` |
@@ -258,7 +262,7 @@ flowchart LR
 - Vehicle ရဲ့ firmware plugin က `supportsGuidedVelocityControl()` ကို support လုပ်ရမည် (PX4 multirotor/VTOL တွင် true; APM/generic တွင် default false)
 - လက်ရှိ BYN Catch running မဖြစ်ရမည်
 
-`BynCatchConfirmDialog.qml` တွင် ရှိပြီးသား default များကို ထိန်းသိမ်းထားသည်-
+`BynCatchConfirmDialog.qml` တွင် ရှိပြီးသား default များကို ထိန်းသိမ်းထားပြီး **Position search (manual flight, no orbit)** checkbox ကို ထည့်ထားသည်။ Checkbox ကို check လုပ်ပါက Orbit Radius/Turns fields များ disable ဖြစ်ပြီး estimated orbit warning မပြဘဲ manual position search အကြောင်း note ကို ပြသည်။
 
 | Field | Default | အပြုအမူ |
 |---|---|---|
@@ -278,6 +282,18 @@ flowchart LR
 - Vehicle သည် center မှ radius နီးလာသည်အထိ စောင့်ပြီးမှ turn စတင်ရေတွက်သည်။ ထို့ကြောင့် center မှ orbit radius သို့ ပြောင်းသွားသည့် အစပိုင်းကို turn အဖြစ် မရေတွက်မိပါ။
 - Requested turns ပြည့်သွားပါက အရင် behavior အတိုင်း RTL path ကို သွားသည်။
 - Operator က detection box ကို click လုပ်သည်နှင့် `_beginCatchHandoff()` စတင်ပြီး `_turnTracking = false` လုပ်ကာ turn ရေတွက်ခြင်းကို ဆိုင်းငံ့သည်။
+
+### 5.2.1 Position Search (`POSITION_SEARCH`)
+
+`Position search (manual flight, no orbit)` ကို check လုပ်ပြီး Confirm နှိပ်ပါက-
+
+- `MAV_CMD_DO_ORBIT` ကို လုံးဝ မပို့ပါ။
+- `_centerCoord` / orbit radius / turns တွက်ချက်မှုနှင့် turn counting ကို မလုပ်ပါ။
+- Vehicle က လက်ရှိ flight mode (ဥပမာ Position/Hold) အတိုင်းပဲ ရှိနေပြီး operator က RC/QGC နဲ့ manual မောင်းနိုင်သည်။
+- `BynCatchStatus.running` true ဖြစ်နေသဖြင့် detection overlay၊ green YOLO boxes နှင့် click-to-track handoff များ အတိုင်း အလုပ်လုပ်သည်။
+- Dialog ရဲ့ failsafe timeout (default 10 min) က ဆက်အလုပ်လုပ်ပြီး timeout ဖြစ်ပါက RTL path ကို သွားသည်။
+- Search phase မှာ cancel လုပ်ပါက vehicle ရဲ့ current flight mode ကို မပြောင်းဘဲ BYN Catch detection/failsafe ကိုပဲ ရပ်လိုက်သည်။ (Offboard catch ထဲ cancel လုပ်ပါက ယခင်အတိုင်း safe Hold transition လုပ်သည်။)
+- Toolbar status label တွင် `BYN Catch (Position)` ဟု ပြသည်။
 
 ### 5.3 Detection Overlay နှင့် Click Selection
 
@@ -493,7 +509,7 @@ Follower core `VisionPngFollower` တွင်လည်း detection timeout ဖ
    - Firmware plugin ရဲ့ `leaveGuidedVelocityControl()` ကို ခေါ်သည်။ PX4 plugin က `MAV_CMD_DO_SET_MODE` ဖြင့် Hold (`AUTO_LOITER`) ကို request လုပ်သည်။
    - Control tick တွင် Hold confirmed (`flightMode == pauseFlightMode()`) ဖြစ်ကြောင်း သို့မဟုတ် vehicle က Offboard မှ ထွက်ပြီး non-Offboard mode ဖြစ်ကြောင်း စစ်ဆေးသည်။ Confirm ဖြစ်မှသာ stream timer ကို ရပ်ပြီး cleanup လုပ်သည်။
    - မဖြစ်သေးပါက 500 ms တိုင်း Hold request ကို ပြန်ပို့သည်။ **Vehicle က Offboard ထဲတွင် ရှိနေသရွေ့ stream ကို ဘယ်တော့မှ ရပ်မပစ်ပါ။**
-5. Stream active မဟုတ်သူ (ဥပမာ `ORBIT_SEARCH`) ဖြစ်ပါက Hold request ကို ပို့ပြီး cleanup လုပ်သည်။
+5. Stream active မဟုတ်သူ (ဥပမာ `ORBIT_SEARCH`) ဖြစ်ပါက Hold request ကို ပို့ပြီး cleanup လုပ်သည်။ `POSITION_SEARCH` ဖြစ်ပါက current flight mode ကို မပြောင်းဘဲ cleanup လုပ်သည်။
 
 Manual flight-mode change ကိုလည်း `flightModeChanged` signal မှ ဖမ်းသည်-
 

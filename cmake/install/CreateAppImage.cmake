@@ -85,6 +85,29 @@ download_tool(LINUXDEPLOY https://github.com/linuxdeploy/linuxdeploy/releases/do
 download_tool(APPIMAGETOOL https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${CMAKE_SYSTEM_PROCESSOR}.AppImage
     EXPECTED_HASH "${_APPIMAGETOOL_HASH}")
 
+# Download the type2 runtime through CMake's redirect-aware downloader and
+# pass it explicitly to appimagetool. appimagetool's built-in downloader
+# treats GitHub's 302 redirect to release-assets.githubusercontent.com as a
+# failure on some networks.
+qgc_resilient_download(
+    FILENAME "runtime-${CMAKE_SYSTEM_PROCESSOR}"
+    DESTINATION_DIR "${QGC_APPIMAGE_BUILD_DIR}/tools"
+    RESULT_VAR _APPIMAGETOOL_RUNTIME_PATH
+    URLS "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${CMAKE_SYSTEM_PROCESSOR}"
+    TIMEOUT 300
+    INACTIVITY_TIMEOUT 30
+    LOG_TAG "QGC"
+    ALLOW_FAILURE
+)
+set(_APPIMAGETOOL_RUNTIME_ARGS)
+if(_APPIMAGETOOL_RUNTIME_PATH)
+    file(CHMOD "${_APPIMAGETOOL_RUNTIME_PATH}" FILE_PERMISSIONS
+        OWNER_READ OWNER_WRITE OWNER_EXECUTE
+        GROUP_READ GROUP_EXECUTE
+        WORLD_READ WORLD_EXECUTE)
+    set(_APPIMAGETOOL_RUNTIME_ARGS --runtime-file "${_APPIMAGETOOL_RUNTIME_PATH}")
+endif()
+
 # x86_64-only, rolling "continuous" release (no hash pin); skipped when
 # QGC_RUN_APPIMAGELINT is OFF (Fedora/Arch, where the compat report is noise).
 if(QGC_RUN_APPIMAGELINT AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
@@ -168,7 +191,7 @@ set(ENV{VERSION} ${CMAKE_PROJECT_VERSION})
 # screenshot links), making packaging fail on unrelated web changes. The metainfo
 # is already validated offline (appstreamcli validate --no-net) in Install.cmake.
 execute_process(
-    COMMAND "${APPIMAGETOOL_PATH}" --no-appstream "${APPDIR_PATH}" "${APPIMAGE_PATH}"
+    COMMAND "${APPIMAGETOOL_PATH}" --no-appstream ${_APPIMAGETOOL_RUNTIME_ARGS} "${APPDIR_PATH}" "${APPIMAGE_PATH}"
     COMMAND_ECHO STDOUT
     COMMAND_ERROR_IS_FATAL ANY
 )

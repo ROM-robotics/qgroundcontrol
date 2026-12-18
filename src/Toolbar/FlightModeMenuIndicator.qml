@@ -33,18 +33,24 @@ RowLayout {
             turns:             bynCatch.turns
             speedMps:          bynCatch.speedMps
             failsafeTimeoutMin: bynCatch.failsafeTimeoutMin
+            positionSearch:     bynCatch.positionSearch
 
-            onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin) {
+            onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin, newPositionSearch) {
                 bynCatch.radiusM = newRadiusM
                 bynCatch.turns = newTurns
                 bynCatch.failsafeTimeoutMin = newFailsafeTimeoutMin
+                bynCatch.positionSearch = newPositionSearch
                 bynCatch.start()
             }
         }
     }
 
     QGCLabel {
-        text: bynCatch.running ? qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns) : ""
+        text: bynCatch.running
+                  ? (bynCatch.positionSearch
+                     ? qsTr("BYN Catch (Position)")
+                     : qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns))
+                  : ""
         visible: bynCatch.running
         font.pointSize: ScreenTools.smallFontPointSize
         Layout.alignment: Qt.AlignVCenter

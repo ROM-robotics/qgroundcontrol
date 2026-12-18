@@ -4,3 +4,7 @@
 [submodule "myanmar_developer/byn_drone_follower"]
 	path = myanmar_developer/byn_drone_follower
 	url = git@github.com:ROM-robotics/byn_drone_follower.git
+[submodule "myanmar_developer/meta_vr_qgcs"]
+	path = myanmar_developer/meta_vr_qgcs
+	url = git@github.com:ROM-robotics/meta_vr_qgcs.git
+	branch = ubuntu22
