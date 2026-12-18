@@ -85,6 +85,34 @@ download_tool(LINUXDEPLOY https://github.com/linuxdeploy/linuxdeploy/releases/do
 download_tool(APPIMAGETOOL https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${CMAKE_SYSTEM_PROCESSOR}.AppImage
     EXPECTED_HASH "${_APPIMAGETOOL_HASH}")
 
+# appimagetool 1.9.1 downloads the type2 runtime from GitHub during packaging,
+# which fails on offline/restricted builders. Resolve it through the cached
+# downloader and pass it explicitly via --runtime-file. A manually placed
+# runtime in the build directory is reused when present.
+set(APPIMAGE_RUNTIME_PATH "")
+foreach(_runtime_candidate
+        "${QGC_APPIMAGE_BUILD_DIR}/type2-runtime-${CMAKE_SYSTEM_PROCESSOR}"
+        "${QGC_APPIMAGE_BUILD_DIR}/tools/type2-runtime-${CMAKE_SYSTEM_PROCESSOR}")
+    if(EXISTS "${_runtime_candidate}")
+        set(APPIMAGE_RUNTIME_PATH "${_runtime_candidate}")
+        break()
+    endif()
+endforeach()
+if(NOT APPIMAGE_RUNTIME_PATH)
+    # Rolling "continuous" release (no hash pin, same as APPIMAGELINT above).
+    qgc_resilient_download(
+        FILENAME "type2-runtime-${CMAKE_SYSTEM_PROCESSOR}"
+        DESTINATION_DIR "${QGC_APPIMAGE_BUILD_DIR}/tools"
+        RESULT_VAR APPIMAGE_RUNTIME_PATH
+        URLS "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-${CMAKE_SYSTEM_PROCESSOR}"
+        TIMEOUT 300
+        INACTIVITY_TIMEOUT 30
+        LOG_TAG "QGC"
+    )
+    file(CHMOD "${APPIMAGE_RUNTIME_PATH}" FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+endif()
+message(STATUS "QGC: Using AppImage runtime: ${APPIMAGE_RUNTIME_PATH}")
+
 # x86_64-only, rolling "continuous" release (no hash pin); skipped when
 # QGC_RUN_APPIMAGELINT is OFF (Fedora/Arch, where the compat report is noise).
 if(QGC_RUN_APPIMAGELINT AND CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64")
@@ -168,7 +196,7 @@ set(ENV{VERSION} ${CMAKE_PROJECT_VERSION})
 # screenshot links), making packaging fail on unrelated web changes. The metainfo
 # is already validated offline (appstreamcli validate --no-net) in Install.cmake.
 execute_process(
-    COMMAND "${APPIMAGETOOL_PATH}" --no-appstream "${APPDIR_PATH}" "${APPIMAGE_PATH}"
+    COMMAND "${APPIMAGETOOL_PATH}" --no-appstream --runtime-file "${APPIMAGE_RUNTIME_PATH}" "${APPDIR_PATH}" "${APPIMAGE_PATH}"
     COMMAND_ECHO STDOUT
     COMMAND_ERROR_IS_FATAL ANY
 )
