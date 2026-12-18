@@ -1,5 +1,17 @@
 qt_add_library(ToolbarModule STATIC)
 
+if(ANDROID)
+    set(BYN_DRONE_DETECTOR_SOURCES
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.h
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetectorAndroid.cc
+    )
+else()
+    set(BYN_DRONE_DETECTOR_SOURCES
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.h
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.cc
+    )
+endif()
+
 qt_add_qml_module(ToolbarModule
     URI QGroundControl.Toolbar
     VERSION 1.0
@@ -41,30 +53,51 @@ qt_add_qml_module(ToolbarModule
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.cc
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchStatus.h
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchStatus.cc
-        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.h
-        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.cc
+        ${BYN_DRONE_DETECTOR_SOURCES}
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynVehicleAdapter.h
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynVehicleAdapter.cc
     NO_PLUGIN
 )
 
-find_package(OpenCV REQUIRED)
+if(ANDROID)
+    # The bundled detector runtime (OpenCV + ONNX Runtime + rom SDK) is
+    # desktop x86_64-only; Android builds use the BynDroneDetector stub.
+    set(CMAKE_DISABLE_FIND_PACKAGE_rom TRUE)
+    set(BYN_DETECTOR_INCLUDE_DIRS
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/third_party/rom_sdk/include
+    )
+    set(BYN_DETECTOR_LINK_LIBS)
+else()
+    find_package(OpenCV REQUIRED)
 
-set(BYN_DRONE_DETECTOR_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-add_subdirectory(
-    "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector"
-    "${CMAKE_BINARY_DIR}/byn_drone_detector"
-)
+    set(BYN_DRONE_DETECTOR_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    add_subdirectory(
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector"
+        "${CMAKE_BINARY_DIR}/byn_drone_detector"
+    )
+    set(BYN_DETECTOR_INCLUDE_DIRS ${OpenCV_INCLUDE_DIRS})
+    set(BYN_DETECTOR_LINK_LIBS byn_drone_detector ${OpenCV_LIBS})
+endif()
 
 set(BYN_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(
     "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_follower"
     "${CMAKE_BINARY_DIR}/byn_drone_follower"
 )
+if(ANDROID)
+    target_include_directories(byn_drone_follower PRIVATE
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/third_party/rom_sdk/include
+    )
+    target_sources(byn_drone_follower PRIVATE
+        ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/RomToolsAndroidCompat.cc
+    )
+endif()
+
+add_dependencies(ToolbarModule mavlink mavlink_enums)
 
 target_include_directories(ToolbarModule PRIVATE
     ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch
-    ${OpenCV_INCLUDE_DIRS}
+    ${BYN_DETECTOR_INCLUDE_DIRS}
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/Camera
     ${CMAKE_SOURCE_DIR}/src/Comms
@@ -86,7 +119,7 @@ target_compile_definitions(ToolbarModule PRIVATE
     BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR="${CMAKE_BINARY_DIR}/byn_drone_detector/model/light_track"
 )
 
-if(UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE AND NOT ANDROID)
     set(BYN_DETECTOR_RUNTIME_DIR "${CMAKE_BINARY_DIR}/byn_drone_detector")
     file(MAKE_DIRECTORY
         "${BYN_DETECTOR_RUNTIME_DIR}/lib"
@@ -117,9 +150,8 @@ endif()
 target_link_libraries(ToolbarModule PRIVATE
     Qt6::Multimedia
     Qt6::Positioning
-    byn_drone_detector
     byn_drone_follower
-    ${OpenCV_LIBS}
+    ${BYN_DETECTOR_LINK_LIBS}
 )
 
 qt_add_resources(${CMAKE_PROJECT_NAME} toolbar_resources
