@@ -207,7 +207,7 @@ flowchart LR
     OV["BynDroneDetectionsOverlay.qml<br/>Green boxes + red tracked box<br/>click hit-test"]:::ui
     ST["BynCatchStatus<br/>QML singleton vision hub<br/>running / detections / sequence<br/>tracking / trackedBox / frame size"]:::hub
     DET["BynDroneDetector Worker thread"]:::worker
-    YOLO["YOLO drone_v1200.onnx<br/>green detections"]:::worker
+    YOLO["YOLO mujoco_drone.onnx<br/>green detections"]:::worker
     CACHE["Bounded recent frame cache<br/>keyed by frameSequence"]:::worker
     LT["LightTracker<br/>lighttrack_init/update.onnx<br/>red tracked box"]:::worker
     OBS["Observation bridge<br/>pixel/box → byn::DetectionObservation<br/>steady-clock stamp_sec/nanosec + received_at"]:::hub
@@ -299,7 +299,7 @@ flowchart LR
 
 `BynCatchStatus.running` true ဖြစ်နေစဉ် active Video View output ပေါ်တွင် `BynDroneDetectionsOverlay.qml` ကို ပြသည်-
 
-- YOLO model (`drone_v1200.onnx`) မှ ထွက်လာသော detection များကို **green box** များအဖြစ် ဆွဲသည်။
+- YOLO model (`mujoco_drone.onnx`) မှ ထွက်လာသော detection များကို **green box** များအဖြစ် ဆွဲသည်။
 - Video output geometry ကို `VideoOutput.contentRect` မှ ယူပြီး normalized box ကို-
   - `x = contentRect.x + box.x * contentRect.width`
   - `y = contentRect.y + box.y * contentRect.height`
@@ -625,10 +625,11 @@ Follower library သည် external Eigen3/yaml-cpp header များကို
 - Build tree ထဲသို့ အောက်ပါ runtime assets များကို copy လုပ်သည်-
   - `byn_drone_detector/lib/libonnxruntime.so.1.18.1`
   - `byn_drone_detector/lib/librom_tools.so.0`
-  - `byn_drone_detector/model/yolov5/drone_v1200.onnx`
+  - `byn_drone_detector/model/yolov5/mujoco_drone.onnx`
   - `byn_drone_detector/model/light_track/lighttrack_init.onnx`
   - `byn_drone_detector/model/light_track/lighttrack_update.onnx`
-- `BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH` နှင့် `BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR` compile definition များ သတ်မှတ်သည်။
+- Package install (AppImage / `.deb`) တွင် `mujoco_drone.onnx` နှင့် LightTracker model များကို `${CMAKE_INSTALL_DATADIR}/byn_drone_detector/model/` အောက်သို့ ထည့်သွင်းသည်။ AppImage ထဲတွင် `appDir/../share/byn_drone_detector/model/...` ကို detector က ရှာဖွေသည်။
+- `BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH` နှင့် `BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR` compile definition များ သတ်မှတ်သည်။ `BYN_DRONE_DETECTOR_MODEL_PATH` environment variable ဖြင့်လည်း model အစားထိုးနိုင်သည်။
 - Main executable အတွက် `$ORIGIN/../byn_drone_detector/lib` RPATH ထည့်ထားသည်။
 
 ### 12.3 အဓိက Source Files

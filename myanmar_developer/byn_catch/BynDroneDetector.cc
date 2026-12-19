@@ -36,12 +36,7 @@ QString resolveModelPath()
 
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
-        // appDir + QStringLiteral("/byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        // appDir + QStringLiteral("/../byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        // appDir + QStringLiteral("/model/yolov5/drone_v1200.onnx"),
-        // QDir::currentPath() + QStringLiteral("/byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        // QDir::currentPath() + QStringLiteral("/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        // QDir::currentPath() + QStringLiteral("/model/yolov5/drone_v1200.onnx")
+        QDir::cleanPath(appDir + QStringLiteral("/../share/byn_drone_detector/model/yolov5/mujoco_drone.onnx")),
         appDir + QStringLiteral("/byn_drone_detector/model/yolov5/mujoco_drone.onnx"),
         appDir + QStringLiteral("/../byn_drone_detector/model/yolov5/mujoco_drone.onnx"),
         appDir + QStringLiteral("/model/yolov5/mujoco_drone.onnx"),
@@ -83,6 +78,7 @@ QString resolveLightTrackerDir()
 
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
+        QDir::cleanPath(appDir + QStringLiteral("/../share/byn_drone_detector/model/light_track")),
         QDir::cleanPath(appDir + QStringLiteral("/../byn_drone_detector/model/light_track")),
         QDir::cleanPath(appDir + QStringLiteral("/byn_drone_detector/model/light_track")),
         QDir::currentPath() + QStringLiteral("/byn_drone_detector/model/light_track"),

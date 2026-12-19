@@ -106,7 +106,7 @@ else()
 endif()
 
 target_compile_definitions(ToolbarModule PRIVATE
-    BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH="${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+    BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH="${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"
     BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR="${CMAKE_BINARY_DIR}/byn_drone_detector/model/light_track"
     QGC_META_VR_QGCS_DEFAULT_BIN="${QGC_META_VR_QGCS_DEFAULT_BIN_VALUE}"
     QGC_META_VR_QGCS_DEFAULT_PROFILE="${QGC_META_VR_QGCS_SUBMODULE_DIR}/profiles/app.yaml"
@@ -152,8 +152,17 @@ if(UNIX AND NOT APPLE)
         DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/lib"
     )
     file(COPY
-        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"
         DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/model/yolov5"
+    )
+    install(FILES
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/byn_drone_detector/model/yolov5"
+    )
+    install(FILES
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/light_track/lighttrack_init.onnx"
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/light_track/lighttrack_update.onnx"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/byn_drone_detector/model/light_track"
     )
     if(TARGET ${CMAKE_PROJECT_NAME})
         set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY
