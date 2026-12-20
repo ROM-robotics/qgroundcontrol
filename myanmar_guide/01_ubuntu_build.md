@@ -259,6 +259,8 @@ docker run --rm \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
     -DQGC_ENABLE_VR=OFF \
+    -DQGC_ROM_DEBUG=OFF \
+    -DQGC_BYN_CSV_LOG=OFF \
     -DCPM_SOURCE_CACHE=/project/cpm-cache \
     -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
   cmake --build /project/build_24 --target all --parallel &&
@@ -286,6 +288,8 @@ docker run --rm \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
     -DQGC_ENABLE_VR=OFF \
+    -DQGC_ROM_DEBUG=OFF \
+    -DQGC_BYN_CSV_LOG=OFF \
     -DCPM_SOURCE_CACHE=/project/cpm-cache \
     -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
   cmake --build /project/build_26 --target all --parallel &&
@@ -293,3 +297,10 @@ docker run --rm \
   cmake --build /project/build_26 --target qgc-package'
 
 ```
+
+### $\color{cyan}{\text{၁၀ ။ Firmware (VSCode + Docker build/flash)}}$
+
+MCU firmware project များအတွက် VSCode setup၊ `main.c`/project ဖွဲ့စည်းပုံ၊ Docker ဖြင့်
+`.hex` build လုပ်ပြီး volume mount ဖြင့် ရယူခြင်းနှင့် serial port (`--device`) ကို
+mount ပြီး flash လုပ်ခြင်းတို့ကို
+[`15_firmware_vscode_docker.md`](./15_firmware_vscode_docker.md) တွင် အသေးစိတ် ကြည့်ပါ။

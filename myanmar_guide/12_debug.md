@@ -12,15 +12,20 @@ log တွေကို color ခွဲပြီး `rom::cout` / `rom::Color` �
 
 ### $\color{cyan}{\text{1. Debug flag}}$
 
-`src/Toolbar/CMakeLists.txt` တွင် CMake option တစ်ခု ထည့်ထားသည်-
+`src/Toolbar/CMakeLists.txt` တွင် CMake option နှစ်ခု ထည့်ထားသည်-
 
 ```cmake
 option(QGC_ROM_DEBUG "Enable ROM_DEBUG colored logs for BYN Catch/detector/LightTracker" ON)
+option(QGC_BYN_CSV_LOG "Enable BYN Catch PNG CSV logging" ON)
 
 if(QGC_ROM_DEBUG)
     target_compile_definitions(ToolbarModule PRIVATE ROM_DEBUG)
     target_compile_definitions(byn_drone_detector PRIVATE ROM_DEBUG)
     target_compile_definitions(byn_drone_follower PRIVATE ROM_DEBUG)
+endif()
+
+if(QGC_BYN_CSV_LOG)
+    target_compile_definitions(ToolbarModule PRIVATE QGC_BYN_CSV_LOG)
 endif()
 ```
 
@@ -28,8 +33,12 @@ endif()
 - Release မထုတ်မီ: configure လုပ်တဲ့အခါ `-DQGC_ROM_DEBUG=OFF` ပေးပါ။
   သို့မဟုတ် `src/Toolbar/CMakeLists.txt` ထဲက `option(...)` နဲ့ `if(QGC_ROM_DEBUG) ... endif()`
   block ကို ဖယ်ပါ (သို့မဟုတ် default `OFF` ပြောင်းပါ)။
+- `QGC_BYN_CSV_LOG=ON` (default) → `QGC_BYN_CSV_LOG` compile definition ရပြီး BYN PNG CSV
+  logging run မည်။ ၎င်းသည် `QGC_ROM_DEBUG` နှင့် မသက်ဆိုင်ပါ။ CSV မလိုလျှင်
+  `-DQGC_BYN_CSV_LOG=OFF` ပေးပါ။
 - `ROM_DEBUG` မသတ်မှတ်ထားရင် အောက်ပါ macro အားလုံးက `do {} while (0)` ဖြစ်သွားပြီး
-  debug string/number တွေ ဘယ်လိုမှ မထွက်ပါ။
+  debug string/number တွေ ဘယ်လိုမှ မထွက်ပါ။ CSV ကို `QGC_BYN_CSV_LOG=ON` ဖြင့်
+  သီးခြားဆက်ရေးနိုင်ပါသည်။
 
 ### $\color{cyan}{\text{2. Shared headers / macros}}$
 
@@ -229,9 +238,11 @@ RL/BC policy ကို နောင်တွင် enable လုပ်ပါက 
 ### $\color{cyan}{\text{8. Release checklist}}$
 
 1. `QGC_ROM_DEBUG` ကို `OFF` ပေးပြီး configure/build လုပ်ပါ (သို့မဟုတ် CMake ထဲက debug block ဖယ်ပါ)။
+   CSV လည်း မလိုလျှင် `QGC_BYN_CSV_LOG=OFF` ပါ ပေးပါ။
 2. Release log ထဲမှာ `[BYN][DETECTOR]`, `[BYN][LIGHT_TRACKER]`, `[BYN][FOLLOWER][PNG]`,
    `[BYN][FOLLOWER][RL]`, `[BYN][CATCH]`, `[BYN][VIDEO]` မပါကြောင်း စစ်ပါ။
 3. Release မှာ `ROM_DEBUG` မသတ်မှတ်ထားရင် debug log များ လုံးဝမထွက်ပါ။
+   `QGC_BYN_CSV_LOG=ON` ထားလျှင် CSV သည် debug log မပါဘဲ ဆက်ရေးမည်။
 
 ---
 
@@ -269,6 +280,8 @@ docker run --rm \
 
 - Debug log ပါချင်ရင်: `-DQGC_ROM_DEBUG=ON`
 - Release အတွက် debug log ဖယ်ချင်ရင်: `-DQGC_ROM_DEBUG=OFF`
+- BYN PNG CSV ရေးချင်ရင်: `-DQGC_BYN_CSV_LOG=ON` (default)
+- CSV လုံးဝမရေးချင်ရင်: `-DQGC_BYN_CSV_LOG=OFF`
 - VR bridge, VR toolbar UI နှင့် bundled `meta-vr-qgcs` AppImage ပါချင်ရင်: `-DQGC_ENABLE_VR=ON` (default)
 - VR မပါဘဲ QGC build လုပ်ချင်ရင်: `-DQGC_ENABLE_VR=OFF` (VR video bridge နှင့် companion bundle မပါဝင်ပါ)
 - `QGC_ENABLE_VR` ကို ပြောင်းပြီး build လုပ်ရင် configure အဆင့်ကို `qt-cmake` နဲ့ အရင် run ပါ။
