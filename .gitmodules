@@ -7,4 +7,4 @@
 [submodule "myanmar_developer/meta_vr_qgcs"]
 	path = myanmar_developer/meta_vr_qgcs
 	url = git@github.com:ROM-robotics/meta_vr_qgcs.git
-	branch = ubuntu22
+	branch = ubuntu_24
