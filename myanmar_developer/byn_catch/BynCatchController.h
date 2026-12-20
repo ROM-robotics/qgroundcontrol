@@ -14,6 +14,10 @@
 #include <QtPositioning/QGeoCoordinate>
 #include <QtQmlIntegration/QtQmlIntegration>
 
+#ifdef ROM_DEBUG
+#include <byn/csv_writer.hpp>
+#endif
+
 class BynVehicleAdapter;
 class Vehicle;
 
@@ -36,6 +40,7 @@ class BynCatchController : public QObject
     Q_PROPERTY(double turnsCompleted READ turnsCompleted NOTIFY turnsCompletedChanged)
     Q_PROPERTY(QString statusText READ statusText NOTIFY statusTextChanged)
     Q_PROPERTY(QString stateName READ stateName NOTIFY stateNameChanged)
+    Q_PROPERTY(bool caught READ caught NOTIFY caughtChanged)
 
 public:
     explicit BynCatchController(QObject* parent = nullptr);
@@ -58,6 +63,7 @@ public:
     double turnsCompleted() const { return _turnsCompleted; }
     QString statusText() const { return _statusText; }
     QString stateName() const;
+    bool caught() const { return _caught; }
 
     Q_INVOKABLE bool canActivate() const;
     Q_INVOKABLE bool start();
@@ -74,6 +80,7 @@ signals:
     void turnsCompletedChanged();
     void statusTextChanged();
     void stateNameChanged();
+    void caughtChanged();
 
 private slots:
     void _onVehicleCoordinateChanged();
@@ -88,6 +95,7 @@ private slots:
     void _onControlTick();
     void _onGuidanceTick();
     void _onStreamTick();
+    void _onCapturePoll();
 
 private:
     enum class State {
@@ -98,6 +106,7 @@ private:
         CatchTracking,
         Coast,
         HoverLost,
+        Caught,
         Stop
     };
 
@@ -122,11 +131,18 @@ private:
     void _beginCatchHandoff();
     void _handleHandoffTick();
     void _handleTrackingTick();
+    void _handleCaught(const QString& bodyName, double simTimeSec);
     void _handleStopTick();
     void _beginStopTransition(bool rtl, const QString& reason);
     void _requestHoldMode(Vehicle* vehicle);
+    void _requestPositionMode(Vehicle* vehicle);
     void _requestRtlMode(Vehicle* vehicle);
     void _streamVelocitySetpoint();
+#ifdef ROM_DEBUG
+    void _ensureCsvLog();
+    void _logCsvRow(float sentVx, float sentVy, float sentVz, float sentYawRate, double blend);
+    void _stopCsvLog(const char* reason);
+#endif
     bool _consumeObservation();
     void _clearCatchObjects();
     void _clearMailbox();
@@ -145,7 +161,7 @@ private:
 
     QPointer<QObject> _activeVehicle;
     bool _running = false;
-    bool _positionSearch = false;
+    bool _positionSearch = true;
     double _radiusM = 200.0;
     int _turns = 1;
     double _speedMps = 1.0;
@@ -162,12 +178,18 @@ private:
     QTimer _controlTimer;
     QTimer _guidanceTimer;
     QTimer _streamTimer;
+    QTimer _captureTimer;
 
     State _state = State::Idle;
     BynVehicleAdapter* _adapter = nullptr;
     std::unique_ptr<byn::VisionPngFollower> _vision;
     std::mutex _mailboxMutex;
     std::optional<byn::DetectionObservation> _mailbox;
+
+    bool _caught = false;
+    QString _captureFilePath;
+    qint64 _captureFileLastMtimeMs = -1;
+    qint64 _captureFileLastSize = -1;
 
     bool _streamingActive = false;
     bool _hasValidObservation = false;
@@ -180,6 +202,7 @@ private:
     std::chrono::steady_clock::time_point _catchTrackingStartedAt{};
     std::chrono::steady_clock::time_point _lastValidObservationAt{};
     std::chrono::steady_clock::time_point _coastReferenceAt{};
+    std::chrono::steady_clock::time_point _coastEnteredAt{};
     std::chrono::steady_clock::time_point _blendStartedAt{};
     SeedVelocity _seedVelocity{};
 
@@ -189,4 +212,37 @@ private:
     StopKind _stopKind = StopKind::None;
     std::chrono::steady_clock::time_point _stopRequestedAt{};
     std::chrono::steady_clock::time_point _stopLastRetryAt{};
+
+#ifdef ROM_DEBUG
+    std::chrono::steady_clock::time_point _debugFreqWindowStart{};
+    std::chrono::steady_clock::time_point _debugLastStreamAt{};
+    int _debugStreamSends = 0;
+    int _debugGuidanceTicks = 0;
+    int _debugControlTicks = 0;
+    double _debugIntervalSumMs = 0.0;
+    double _debugIntervalMinMs = 0.0;
+    double _debugIntervalMaxMs = 0.0;
+
+    std::unique_ptr<byn::CsvWriter> _csvWriter;
+    QString _csvPath;
+    bool _csvOpen = false;
+    qint64 _csvRows = 0;
+    std::chrono::steady_clock::time_point _csvStartTime{};
+    quint64 _csvFrameSequence = 0;
+    std::chrono::steady_clock::time_point _csvObsReceivedAt{};
+    bool _csvObsFound = false;
+    bool _csvObsLost = true;
+    int _csvObsX = 0;
+    int _csvObsY = 0;
+    int _csvObsW = 0;
+    int _csvObsH = 0;
+    int _csvImageW = 0;
+    int _csvImageH = 0;
+    double _csvConfidence = 0.0;
+    float _csvLastSentVx = 0.0f;
+    float _csvLastSentVy = 0.0f;
+    float _csvLastSentVz = 0.0f;
+    float _csvLastSentYawRate = 0.0f;
+    double _csvLastBlend = 1.0;
+#endif
 };

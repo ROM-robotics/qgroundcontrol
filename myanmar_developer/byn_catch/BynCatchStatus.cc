@@ -1,15 +1,15 @@
 #include "BynCatchStatus.h"
 #include "BynDroneDetector.h"
 
-#include <QtCore/QGlobalStatic>
-#include <QtQml/QJSEngine>
+#include "byn_drone_detector/debug_log.hpp"
 
-Q_GLOBAL_STATIC(BynCatchStatus, s_bynCatchStatus)
+#include <QtQml/QJSEngine>
 
 BynCatchStatus::BynCatchStatus(QObject* parent)
     : QObject(parent)
     , _detector(new BynDroneDetector(this))
 {
+    BYN_DEBUG_CATCH("singleton created");
     connect(_detector, &BynDroneDetector::detectionsChanged,
             this, &BynCatchStatus::detectionsChanged);
     connect(_detector, &BynDroneDetector::frameSequenceChanged,
@@ -32,7 +32,8 @@ BynCatchStatus::BynCatchStatus(QObject* parent)
 
 BynCatchStatus* BynCatchStatus::instance()
 {
-    return s_bynCatchStatus();
+    static BynCatchStatus* status = new BynCatchStatus();
+    return status;
 }
 
 BynCatchStatus* BynCatchStatus::create(QQmlEngine* /*qmlEngine*/, QJSEngine* /*jsEngine*/)
@@ -49,6 +50,7 @@ void BynCatchStatus::setRunning(bool running)
     }
 
     _running = running;
+    BYN_DEBUG_CATCH("status running=" << running);
     if (_running) {
         _detector->setActive(true);
     } else {
@@ -57,6 +59,17 @@ void BynCatchStatus::setRunning(bool running)
     }
 
     emit runningChanged();
+}
+
+void BynCatchStatus::setCaught(bool caught)
+{
+    if (_caught == caught) {
+        return;
+    }
+
+    _caught = caught;
+    BYN_DEBUG_CATCH("status caught=" << caught);
+    emit caughtChanged();
 }
 
 QVariantList BynCatchStatus::detections() const
@@ -96,6 +109,9 @@ bool BynCatchStatus::trackingLost() const
 
 void BynCatchStatus::setVideoSink(QObject* videoSink, QObject* owner)
 {
+    QObject* const previousSink = _detector ? _detector->videoSink() : nullptr;
+    QObject* const previousOwner = _videoSinkOwner.data();
+
     if (videoSink == nullptr) {
         if (owner && _videoSinkOwner && _videoSinkOwner != owner) {
             return;
@@ -104,13 +120,22 @@ void BynCatchStatus::setVideoSink(QObject* videoSink, QObject* owner)
         if (_detector) {
             _detector->setVideoSink(nullptr);
         }
+        if (previousSink || previousOwner) {
+            BYN_DEBUG_VIDEO("clear sink previous=" << (const void*)previousSink
+                << " owner=" << (const void*)owner << " running=" << _running);
+        }
         return;
     }
 
+    if (previousSink == videoSink) {
+        return;
+    }
     _videoSinkOwner = owner;
     if (_detector) {
         _detector->setVideoSink(videoSink);
     }
+    BYN_DEBUG_VIDEO("bind sink=" << (const void*)videoSink
+        << " owner=" << (const void*)owner << " running=" << _running);
 }
 
 bool BynCatchStatus::beginTracking(
@@ -118,14 +143,20 @@ bool BynCatchStatus::beginTracking(
 {
     if (!_running || !_detector || sequence < 0 ||
         !(width > 0.0) || !(height > 0.0)) {
+        BYN_DEBUG_CATCH("beginTracking rejected seq=" << sequence
+            << " box=(" << x << "," << y << "," << width << "," << height << ")"
+            << " running=" << _running);
         return false;
     }
+    BYN_DEBUG_CATCH("beginTracking seq=" << sequence
+        << " box=(" << x << "," << y << "," << width << "," << height << ")");
     _detector->startTracking(static_cast<quint64>(sequence), x, y, width, height);
     return true;
 }
 
 void BynCatchStatus::cancelTracking()
 {
+    BYN_DEBUG_CATCH("cancelTracking");
     if (_detector) {
         _detector->stopTracking();
     }
@@ -138,6 +169,7 @@ void BynCatchStatus::_onDetectorTrackingChanged()
         return;
     }
     _tracking = tracking;
+    BYN_DEBUG_LIGHT_TRACKER("tracking=" << tracking);
     emit trackingChanged();
     if (!_tracking) {
         emit trackingStopped();

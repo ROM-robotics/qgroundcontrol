@@ -1,10 +1,10 @@
-# Meta VR (Meta Quest + QGroundControl) Setup နှင့် အသုံးပြုပုံ
+# $\color{#00c853}{\text{Meta VR (Meta Quest + QGroundControl) Setup နှင့် အသုံးပြုပုံ}}$
 
 ဤလမ်းညွှန်သည် **တကယ့်ဟာ့ဒ်ဝဲ** (real vehicle/autopilot) အတွက် Meta Quest VR ကို
 QGroundControl (QGC) နှင့် ချိတ်ဆက်အသုံးပြုပုံကို ရှင်းပြသည်။ SITL၊ Gazebo၊ MuJoCo
 ဆင်းမ်မြူလေးတာ လမ်းကြောင်း မပါဝင်ပါ။
 
-## ၁။ စနစ်ဖွဲ့စည်းပုံ
+## $\color{red}{\text{၁။ စနစ်ဖွဲ့စည်းပုံ}}$
 
 ```text
 [Vehicle/Autopilot] --MAVLink--> [QGC (GCS PC)] --MAVLink Forward--> [meta-vr-qgcs]
@@ -45,9 +45,9 @@ QGC နှင့် VR app ကြား ဆက်သွယ်မှုလမ်�
 > မပို့သေးပါ။ Quest controller input ကို ဖတ်ပြီး HUD တွင်သာ ပြသထားသည်။ Telemetry နှင့်
 > Video ကြည့်ရုံသာ ဖြစ်သည်။
 
-## ၂။ လိုအပ်သော ပစ္စည်းများနှင့် ကြိုတင်လိုအပ်ချက်များ
+## $\color{red}{\text{၂။ လိုအပ်သော ပစ္စည်းများနှင့် ကြိုတင်လိုအပ်ချက်များ}}$
 
-### ၂.၁။ Hardware / Network
+### $\color{cyan}{\text{၂.၁။ Hardware / Network}}$
 
 - Meta Quest headset (Quest Touch controller ပါ)
 - GCS PC — Ubuntu 22.04/24.04 (X11 သို့မဟုတ် XWayland ရှိရမည်၊ `DISPLAY` လိုအပ်သည်)
@@ -57,7 +57,7 @@ QGC နှင့် VR app ကြား ဆက်သွယ်မှုလမ်�
   UVC device (ဥပမာ `/dev/video9` fake source)၊ RTSP သို့မဟုတ် UDP H.264/H.265 stream
   တစ်ခုခု ရှိရမည်
 
-### ၂.၂။ Software
+### $\color{cyan}{\text{၂.၂။ Software}}$
 
 - **WiVRn** — host တွင် တပ်ဆင်ပြီး Quest ဘက်တွင် client app တပ်ဆင်ထားရမည်။
   WiVRn သည် `meta-vr-qgcs` AppImage ထဲတွင် မပါဝင်ပါ။ QGC ၏ **Start VR** က
@@ -69,9 +69,9 @@ QGC နှင့် VR app ကြား ဆက်သွယ်မှုလမ်�
   (QGC CMake က build/install ထဲ ထည့်သုံးပေးမည်)
 - **QGroundControl** — ဤ repository ၏ VR bridge (`src/VRBridge/`) ပါသော build
 
-## ၃။ meta-vr-qgcs Build ခြင်း
+## $\color{red}{\text{၃။ meta-vr-qgcs Build ခြင်း}}$
 
-### ၃.၁။ Ubuntu dependencies
+### $\color{cyan}{\text{၃.၁။ Ubuntu dependencies}}$
 
 ```bash
 sudo apt install build-essential cmake pkg-config \
@@ -83,7 +83,7 @@ sudo apt install build-essential cmake pkg-config \
     libgl1-mesa-dev libx11-dev
 ```
 
-### ၃.၂။ Native build နှင့် test
+### $\color{cyan}{\text{၃.၂။ Native build နှင့် test}}$
 
 ```bash
 cd /home/mr_robot/Desktop/Git/meta_vr_qgcs
@@ -92,11 +92,12 @@ cmake --build build -j"$(nproc)"
 ctest --test-dir build --output-on-failure
 ```
 
-အောင်မြင်လျှင် binary သည် `build/meta-vr-qgcs` တွင် ရှိမည်။ Unit test ၇ ခု
+အောင်မြင်လျှင် binary သည် `build/meta-vr-qgcs` တွင် ရှိမည်။ Unit test ၈ ခု
 (`ConfigTest`၊ `StatusTest`၊ `ControlServerTest`၊ `MavlinkReceiverTest`၊
-`HudRendererTest`၊ `VideoPipelineTest`၊ `SharedMemoryVideoTest`) pass ဖြစ်ရမည်။
+`HudRendererTest`၊ `VideoPipelineTest`၊ `OverlayRendererTest`၊
+`SharedMemoryVideoTest`) pass ဖြစ်ရမည်။
 
-### ၃.၃။ Docker / AppImage (option)
+### $\color{cyan}{\text{၃.၃။ Docker / AppImage (option)}}$
 
 `meta_vr_qgcs` repository ထဲတွင် AppImage ထုတ်ရန် Docker build လုပ်နိုင်သည်:
 
@@ -117,7 +118,7 @@ WiVRn/GPU driver တို့ကို host မှာပင် အသုံး�
 `usr/bin/meta-vr-qgcs.AppImage` အဖြစ် ထည့်သွင်းပေးမည်။ QGC dialog ၏
 **Executable** default သည် ထို bundled AppImage ကို ဦးစားပေးရှာဖွေမည်။
 
-## ၄။ WiVRn နှင့် Meta Quest ပြင်ဆင်ခြင်း
+## $\color{red}{\text{၄။ WiVRn နှင့် Meta Quest ပြင်ဆင်ခြင်း}}$
 
 1. Host PC တွင် WiVRn ကို တပ်ဆင်ပါ။ QGC dialog ရဲ့ **Auto-start WiVRn server
    if not running** (default checked) ကို ဖွင့်ထားလျှင် **Start VR** နှိပ်သည့်အခါ
@@ -139,10 +140,18 @@ WiVRn ကို ညွှန်းထားပြီး `XR_RUNTIME_JSON` ကိ
 မသတ်မှတ်ထားကြောင်း စစ်ပါ။ WiVRn မချိတ်ဆက်ရသေးဘဲ `meta-vr-qgcs` ကို စတင်လျှင်
 app သည် `waiting-runtime` state တွင် ၂ စက္ကန့်တစ်ကြိမ် ပြန်လည်ကြိုးစားနေမည်။
 
-## ၅။ QGroundControl Build ခြင်း
+## $\color{red}{\text{၅။ QGroundControl Build ခြင်း}}$
 
 ဤ repository (`qgroundcontrol_22`) တွင် VR toolbar indicator/dialog နှင့်
-`VRBridgeController` ပါပြီးဖြစ်သည်။ ပုံမှန် QGC build workflow အတိုင်း build လုပ်ပါ
+`VRBridgeController` ပါပြီးဖြစ်သည်။ CMake option `QGC_ENABLE_VR` ဖြင့်
+VR ပါ/မပါ ရွေးချယ်နိုင်သည်-
+
+- VR ပါ build: `-DQGC_ENABLE_VR=ON` (default)
+- VR မပါ build: `-DQGC_ENABLE_VR=OFF` — VR video bridge, VR toolbar UI နှင့်
+  bundled `meta-vr-qgcs` AppImage မပါဝင်ပါ။
+
+Docker run အသုံးပြုရာတွင် `qt-cmake` command ထဲက `-DQGC_ENABLE_VR=...` ကို
+ပြောင်းပေးပါ။ ပုံမှန် QGC build workflow အတိုင်း build လုပ်ပါ
 (ဥပမာ Docker/local build လုပ်နည်းများအတွက်
 [01_ubuntu_build.md](./01_ubuntu_build.md) ကို ကြည့်ပါ)။
 
@@ -166,7 +175,7 @@ docker run --rm \
 `${CMAKE_BINARY_DIR}/meta-vr-qgcs.AppImage` သို့ copy လုပ်ပေးမည်ဖြစ်ပြီး
 install လုပ်သည့်အခါ `usr/bin/meta-vr-qgcs.AppImage` အဖြစ် ပါဝင်မည်။
 
-## ၆။ QGC MAVLink Forwarding ပြင်ဆင်ခြင်း
+## $\color{red}{\text{၆။ QGC MAVLink Forwarding ပြင်ဆင်ခြင်း}}$
 
 `meta-vr-qgcs` သည် QGC ထံမှ ထပ်ဆင့်ပို့သော MAVLink telemetry ကို UDP ဖြင့်
 လက်ခံသည်။ QGC ဘက် setting:
@@ -191,7 +200,7 @@ QGC ၏ **VR** dialog မှ **Start VR** နှိပ်သောအခါ plug
 > plugin က fact ကို enable လုပ်ပြီး QGC ၏ auto-connect link timer က forwarding link
 > ကို ဖန်တီးပေးသည်။ Telemetry မရသေးလျှင် QGC ကို restart လုပ်ပြီး ပြန်စမ်းပါ။
 
-## ၇။ Video Stream ပြင်ဆင်ခြင်း
+## $\color{red}{\text{၇။ Video Stream ပြင်ဆင်ခြင်း}}$
 
 QGC dialog တွင် **Video source** ရွေးစရာ နှစ်မျိုးရှိသည်:
 
@@ -200,7 +209,7 @@ QGC dialog တွင် **Video source** ရွေးစရာ နှစ်မ�
 2. **Direct stream (URI / pipeline)** — `meta-vr-qgcs` ကိုယ်တိုင် GStreamer ဖြင့်
    RTSP/UDP stream ကို လက်ခံသည်။
 
-### ၇.၁။ QGC Video View (default — shared memory mirror)
+### $\color{cyan}{\text{၇.၁။ QGC Video View (default — shared memory mirror)}}$
 
 ဤ mode တွင် QGC သည် active Video View ၏ `QVideoSink` ဖရိမ်များကို `/dev/shm`
 အောက်ရှိ 3-slot shared-memory ring buffer ထဲသို့ ရေးပြီး `meta-vr-qgcs` က map
@@ -232,6 +241,17 @@ Shared-memory layout (version 1):
 - Slot တစ်ခုစီတွင် `sequence`, `width`, `height`, `stride`, `pixelFormat`,
   `timestampNs` ပါသည်။ Reader က copy မလုပ်မီနှင့် ပြီးနောက် `sequence` ကို
   စစ်ပြီး slot အလွန်တူနေလျှင် ဖရိမ်ကို ပယ်ကာ နောက်တစ်ကြိမ် ပြန်ယူသည်။
+- 4096-byte header ထဲတွင် optional overlay extension (offset 512, magic `OVLY`)
+  ပါသည်။ QGC က BYN Catch ၏ detection boxes (normalized x/y/w/h), tracked box,
+  frame sequence နှင့် running/tracking flags ကို seqlock ဖြင့် ရေးသည်။
+- Offset 3072 ရှိ trigger mailbox (magic `TRGV`) ကို VR app က controller trigger
+  ရွေးချယ်မှုရေးပြီး QGC က 20 ms တစ်ကြိမ် ဖတ်ကာ `BynCatchStatus.beginTracking()`
+  ခေါ်သည်။ Version-1 video-only peer များနှင့် backward compatible ဖြစ်သည်။
+- VR တွင် default အနေဖြင့် video နှင့် boxes များကို **fullscreen** (head-locked
+  `VIEW` space, `xr.video_fullscreen: true`, `xr.video_fullscreen_fov_deg: 100`)
+  ဖြင့် ပြသည်။ Box ပေါ်သို့ controller aim ray ချိန်ပြီး **trigger** နှိပ်လျှင်
+  ထို box ကို ရွေးချယ်ကာ tracker စတင်သည် (hover box ကို အဝါ၊ tracked box ကို
+  အနီ၊ detection boxes ကို အစိမ်းဖြင့် ပြသည်)။
 - Frame ပြောင်းလဲခြင်း/orientation normalization နှင့် shared-memory copy ကို
   QGC worker thread က လုပ်သဖြင့် GUI thread မနှောင့်နှေးပါ။
 - ဖရိမ်မဝင်သေးလျှင် dialog တွင် `waiting for QGC frames`၊ ရလာလျှင်
@@ -243,7 +263,7 @@ Shared-memory layout (version 1):
   client မှ host ကို connect လုပ်ပြီးမှ OpenXR session စတင်ပြီး VR quad
   ပေါ်တွင် ဗီဒီယိုပြမည်။
 
-### ၇.၂။ Direct stream — RTSP / UDP (GStreamer)
+### $\color{cyan}{\text{၇.၂။ Direct stream — RTSP / UDP (GStreamer)}}$
 
 `Video source` တွင် **Direct stream (URI / pipeline)** ကို ရွေးပါ။ ထိုအခါ
 `meta-vr-qgcs` ကိုယ်တိုင် GStreamer ဖြင့် decode လုပ်သည်။ Resolution order:
@@ -265,7 +285,7 @@ udpsrc port=5600 caps="application/x-rtp,media=video,encoding-name=H264,payload=
 
 H.265 အတွက် `rtph265depay ! h265parse ! avdec_h265` ကို သုံးပါ။
 
-### ၇.၃။ ဗီဒီယို resolution/aspect
+### $\color{cyan}{\text{၇.၃။ ဗီဒီယို resolution/aspect}}$
 
 Profile (`meta_vr_qgcs/profiles/app.yaml`) တွင် ဗီဒီယို swapchain resolution ကို
 သတ်မှတ်ထားသည် (default `1280x720`):
@@ -290,7 +310,7 @@ gst-launch-1.0 rtspsrc location=rtsp://192.168.1.50:8554/main latency=100 \
   ! decodebin ! videoconvert ! autovideosink
 ```
 
-## ၈။ QGC VR Button/Dialog အသုံးပြုပုံ
+## $\color{red}{\text{၈။ QGC VR Button/Dialog အသုံးပြုပုံ}}$
 
 1. QGC ကို run ပြီး ယာဉ်နှင့် ချိတ်ဆက်ပါ။
 2. **Fly View** toolbar ပေါ်ရှိ **VR** indicator ကို နှိပ်ပါ။
@@ -349,7 +369,7 @@ Toolbar VR indicator အရောင်:
 QGC ပိတ်သောအခါ plugin သည် helper process ကို `quit` ပို့ပြီး မရလျှင် terminate/kill
 လုပ်ပေးသည်။
 
-## ၉။ Standalone (QGC မပါဘဲ) Run ခြင်း
+## $\color{red}{\text{၉။ Standalone (QGC မပါဘဲ) Run ခြင်း}}$
 
 QGC dialog မသုံးဘဲ command line မှ တိုက်ရိုက် run လိုလျှင်:
 
@@ -394,6 +414,8 @@ UDP pipeline နှင့်:
 | `--video-uri URI` | RTSP URI (direct stream) |
 | `--video-pipeline PREFIX` | GStreamer pipeline prefix (direct stream) |
 | `--no-video` | Video receiver ပိတ် |
+| `--video-fullscreen` | Video quad ကို head-locked fullscreen ပြသ (default) |
+| `--no-video-fullscreen` | World-locked `xr.video_size_m` quad ပြန်သုံး |
 | `--no-hud` | HUD quad layer ပိတ် |
 | `--control-socket PATH` | Unix control socket path |
 | `--no-control` | Control socket ပိတ် |
@@ -408,7 +430,7 @@ Environment variable:
 | `XR_RUNTIME_JSON` | OpenXR loader သုံးမည့် runtime manifest (WiVRn မဟုတ်လျှင် မထည့်ပါနှင့်) |
 | `DISPLAY` | X11/XWayland display (GLX context အတွက် လိုအပ်) |
 
-## ၁၀။ Control Socket ကို ကိုယ်တိုင်စမ်းခြင်း
+## $\color{red}{\text{၁၀။ Control Socket ကို ကိုယ်တိုင်စမ်းခြင်း}}$
 
 Default socket path သည် `$XDG_RUNTIME_DIR/meta-vr-qgcs-<uid>.sock` ဖြစ်သည်။
 `socat` ဖြင့် စမ်းနိုင်သည်:
@@ -433,9 +455,9 @@ Reply များသည် newline-delimited JSON ဖြစ်သည်။ ဥ�
 {"state":"running","message":"","profile":"/home/mr_robot/Desktop/Git/meta_vr_qgcs/profiles/app.yaml","runtime":"WiVRn","system":"Meta Quest 3S","session":"FOCUSED","mavlink_enabled":true,"mavlink_listen":"127.0.0.1:14445","mavlink_link":true,"mavlink_age_ms":12.3,"video_state":"live 1280x720","video_width":1280,"video_height":720,"video_fps":30.0,"fps":89.9,"frame_time_ms":2.1,"controller":"...","qgc_managed":true,"pid":12345}
 ```
 
-## ၁၁။ ပြဿနာဖြေရှင်းခြင်း
+## $\color{red}{\text{၁၁။ ပြဿနာဖြေရှင်းခြင်း}}$
 
-### VR Off / Executable not found
+### $\color{cyan}{\text{VR Off / Executable not found}}$
 
 - Dialog ၏ `Executable` field တွင် `meta-vr-qgcs` AppImage/binary ၏
   absolute path ကို ထည့်ပါ (default သည် build/install ထဲက
@@ -445,7 +467,7 @@ Reply များသည် newline-delimited JSON ဖြစ်သည်။ ဥ�
   နှင့် QGC build dir ထဲ copy ဖြစ်ကြောင်း `ls -l build_22/meta-vr-qgcs.AppImage`
   ကို စစ်ပါ။ Executable permission မရှိလျှင် `chmod +x` လုပ်ပါ။
 
-### WiVRn auto-start မလုပ်ခြင်း / `Not found; start WiVRn manually`
+### $\color{cyan}{\text{WiVRn auto-start မလုပ်ခြင်း / Not found; start WiVRn manually}}$
 
 - Dialog ရဲ့ `Auto-start WiVRn server if not running` checkbox checked ဖြစ်ကြောင်း
   စစ်ပါ။
@@ -454,7 +476,7 @@ Reply များသည် newline-delimited JSON ဖြစ်သည်။ ဥ�
 - WiVRn ကို ကိုယ်တိုင်ဖွင့်လိုလျှင် `flatpak run io.github.wivrn.wivrn` ကို run ပါ။
   QGC သည် WiVRn ကို auto-start လုပ်ပြီးနောက် QGC ပိတ်ချိန်တွင် WiVRn ကို မရပ်ပါ။
 
-### `waiting-runtime` / `xrCreateInstance failed: XrResult -51`
+### $\color{cyan}{\text{waiting-runtime / xrCreateInstance failed: XrResult -51}}$
 
 - WiVRn server မလည်ပတ်သေးခြင်း၊ Quest မချိတ်ဆက်ရသေးခြင်း သို့မဟုတ် active OpenXR
   runtime manifest မမှန်ခြင်း။
@@ -464,14 +486,14 @@ Reply များသည် newline-delimited JSON ဖြစ်သည်။ ဥ�
   restart မလိုအပ်ပါ။
 - `cat ~/.config/openxr/1/active_runtime.json` နှင့် `echo "$XR_RUNTIME_JSON"` ကို စစ်ပါ။
 
-### `DISPLAY is not set` / GLX error
+### $\color{cyan}{\text{DISPLAY is not set / GLX error}}$
 
 - `meta-vr-qgcs` သည် OpenXR Xlib/OpenGL binding အတွက် X11 သို့မဟုတ် XWayland
   display လိုအပ်သည်။ QGC ကို graphical session အတွင်း (DISPLAY ရှိသော terminal/stdout
   မှ) run ပါ။
 - Headless server ပေါ်တွင် SSH session မှ run မလုပ်ပါနှင့်။
 
-### MAVLink telemetry မရ (`No telemetry`)
+### $\color{cyan}{\text{MAVLink telemetry မရ (No telemetry)}}$
 
 - QGC သည် ယာဉ်နှင့် ချိတ်ဆက်ထားပြီး telemetry အဝင်ရှိကြောင်း စစ်ပါ။
 - Dialog တွင် `MAVLink listen` နှင့် warning ကို ကြည့်ပါ။ Forward host သည်
@@ -485,7 +507,7 @@ ss -ulpn | grep -E '14445|14551'
 - QGC ၏ MAVLink forwarding setting ကို enable လုပ်ပြီး မရသေးလျှင် QGC ကို restart
   လုပ်ပါ။
 
-### Video မပေါ် / `waiting for QGC frames` / `waiting for frames` / `error`
+### $\color{cyan}{\text{Video မပေါ် / waiting for QGC frames / waiting for frames / error}}$
 
 - `Video source` သည် `QGC Video View` ဖြစ်လျှင် QGC ၏ Video View တွင် video
   အမှန်တကယ် ပေါ်နေကြောင်း (analog/digital receiver သို့မဟုတ် `/dev/video9`
@@ -515,7 +537,7 @@ gst-inspect-1.0 avdec_h264
 - QGC Video Settings တွင် RTSP URL မှားနေလျှင် dialog ၏ `Video URI` field တွင်
   မှန်ကန်သော URL ကို တိုက်ရိုက်ထည့်ပါ။
 
-### QGC Video View မှ Video မပေါ် / `invalid QGC shared memory header` / `size mismatch`
+### $\color{cyan}{\text{QGC Video View မှ Video မပေါ် / invalid QGC shared memory header / size mismatch}}$
 
 - `meta-vr-qgcs` ကို QGC dialog မှတဆင့်သာ စတင်ပါ (shared-memory path ကို
   အလိုအလျောက် ပေးမည်)။ Standalone စမ်းလျှင် QGC ဖန်တီးထားသော file path ကို
@@ -526,20 +548,20 @@ gst-inspect-1.0 avdec_h264
 - QGC ကို ပိတ်လိုက်လျှင် shared-memory file ကို ရှင်းလင်းပေးသဖြင့်
   `meta-vr-qgcs` ကို QGC မရှိဘဲ run ထားလျှင် `waiting for QGC frames` ဖြစ်နိုင်သည်။
 
-### VR session ရပ်ထားပြီး ပြန်မစခြင်း
+### $\color{cyan}{\text{VR session ရပ်ထားပြီး ပြန်မစခြင်း}}$
 
 - `Stop VR` သည် session ကိုသာ ရပ်သည်။ `Start VR` ကို ထပ်နှိပ်ပါ။
 - Process ပျက်သွားလျှင် `Start VR` က process အသစ်ပြန်စတင်ပေးသည်။
 - Error ရှိလျှင် dialog ၏ error banner နှင့် QGC log (`VRBridge.Controller` category)
   ကို ကြည့်ပါ။
 
-### QGC မှာ VR button မပေါ်
+### $\color{cyan}{\text{QGC မှာ VR button မပေါ်}}$
 
 - ဤ repository ၏ နောက်ဆုံး VR bridge code ပါသော QGC build ကို run နေကြောင်း စစ်ပါ။
 - QGC rebuild လုပ်ပြီး `build/Debug/QGroundControl` (သို့မဟုတ် သင့် build output)
   ကို အသုံးပြုပါ။
 
-## ၁၂။ လုံခြုံရေးနှင့် လက်ရှိ ကန့်သတ်ချက်များ
+## $\color{red}{\text{၁၂။ လုံခြုံရေးနှင့် လက်ရှိ ကန့်သတ်ချက်များ}}$
 
 - လက်ရှိတွင် `meta-vr-qgcs` သည် telemetry/video ကို **read-only** အနေဖြင့်သာ
   အသုံးပြုသည်။ Controller input ကို HUD တွင်သာ ပြပြီး ယာဉ်သို့ command မပို့ပါ။
@@ -550,6 +572,8 @@ gst-inspect-1.0 avdec_h264
   gimbal/camera မပါသေးပါ။ ၎င်းတို့ကို နောက်မှတ်တိုင်းတွင် safety gating (deadman
   switch၊ link loss neutral၊ arming/mode gating) ဖြင့် ထည့်မည်ဖြစ်သည်။
 - Stereo/left-right video layer များနှင့် HUD အပြင် dashboard UI မပါသေးပါ။
-- QGC Video View mirror သည် raw video frame ကိုသာ ပို့သည်။ QGC ၏ YOLO detection
-  box overlay များ (green/red boxes) သည် QML overlay ဖြစ်သဖြင့် VR video quad
-  ထဲတွင် မပါသေးပါ။
+- QGC Video View mirror တွင် raw video frame အပြင် BYN Catch ၏ detection boxes
+  (အစိမ်း)၊ tracked box (အနီ) နှင့် tracker state ကို optional shared-memory
+  overlay extension မှတဆင့် VR video quad ပေါ်သို့ ထပ်ရေးဆွဲပြသသည်။
+- VR မှ trigger လုပ်ခြင်းသည် detection box ရွေးချယ်ပြီး tracker/catch handoff
+  စတင်စေခြင်းဖြစ်သည်; VR မှ ယာဉ်သို့ တိုက်ရိုက် `MANUAL_CONTROL` မပို့ပါ။

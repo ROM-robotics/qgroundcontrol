@@ -14,7 +14,7 @@ QGCPopupDialog {
     property int  turns:             1
     property real speedMps:          1
     property int  failsafeTimeoutMin: 10
-    property bool positionSearch:    false
+    property bool positionSearch:    true
 
     signal confirmed(real radiusM, int turns, int failsafeTimeoutMin, bool positionSearch)
 

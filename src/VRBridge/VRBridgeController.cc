@@ -2,6 +2,10 @@
 
 #include "VRVideoBridge.h"
 
+#include "BynCatchStatus.h"
+
+#include <algorithm>
+
 #include <QtCore/QCoreApplication>
 #include <QtCore/QDebug>
 #include <QtCore/QDir>
@@ -25,6 +29,8 @@
 #include "SettingsManager.h"
 #include "VideoSettings.h"
 
+#ifdef QGC_ENABLE_VR
+
 QGC_LOGGING_CATEGORY(VRBridgeControllerLog, "VRBridge.Controller")
 
 namespace {
@@ -34,6 +40,7 @@ constexpr const char* kDefaultForwardHost = "127.0.0.1";
 constexpr int kDefaultForwardPort = 14551;
 constexpr int kSocketRetryIntervalMs = 250;
 constexpr int kStatusPollIntervalMs = 1000;
+constexpr int kVisionTriggerPollIntervalMs = 20;
 
 }  // namespace
 
@@ -48,6 +55,8 @@ VRBridgeController::VRBridgeController(QObject* parent)
     _socketRetryTimer.setInterval(kSocketRetryIntervalMs);
     _statusPollTimer.setInterval(kStatusPollIntervalMs);
     _statusPollTimer.setSingleShot(false);
+    _visionTriggerTimer.setInterval(kVisionTriggerPollIntervalMs);
+    _visionTriggerTimer.setSingleShot(false);
 
     (void) connect(&_process, &QProcess::started, this, &VRBridgeController::_onProcessStarted);
     (void) connect(&_process, &QProcess::finished, this, &VRBridgeController::_onProcessFinished);
@@ -64,6 +73,17 @@ VRBridgeController::VRBridgeController(QObject* parent)
 
     (void) connect(&_socketRetryTimer, &QTimer::timeout, this, &VRBridgeController::_tryConnectSocket);
     (void) connect(&_statusPollTimer, &QTimer::timeout, this, &VRBridgeController::_pollStatus);
+    (void) connect(&_visionTriggerTimer, &QTimer::timeout, this, &VRBridgeController::_pollVisionSelection);
+
+    BynCatchStatus* catchStatus = BynCatchStatus::instance();
+    (void) connect(catchStatus, &BynCatchStatus::runningChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::detectionsChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::frameSequenceChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::frameSizeChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::trackingChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::trackedBoxChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::trackingLostChanged, this, &VRBridgeController::_syncVisionOverlay);
+    (void) connect(catchStatus, &BynCatchStatus::caughtChanged, this, &VRBridgeController::_syncVisionOverlay);
 
     if (QCoreApplication* app = QCoreApplication::instance()) {
         (void) connect(app, &QCoreApplication::aboutToQuit, this, &VRBridgeController::_shutdownProcess,
@@ -553,8 +573,11 @@ bool VRBridgeController::start()
             _setLocalState(QStringLiteral("error"), message);
             return false;
         }
+        _syncVisionOverlay();
+        _visionTriggerTimer.start();
     } else if (_videoBridge) {
         _videoBridge->stop();
+        _visionTriggerTimer.stop();
     }
     _resetStatus();
     _stdoutBuffer.clear();
@@ -621,6 +644,7 @@ void VRBridgeController::_onProcessFinished(int exitCode, QProcess::ExitStatus e
 {
     qCInfo(VRBridgeControllerLog) << "Companion process finished, exitCode" << exitCode << "status" << exitStatus;
     _stopSocketTimers();
+    _visionTriggerTimer.stop();
     _socket.abort();
     _pendingCommand.clear();
     if (_videoBridge) {
@@ -644,6 +668,7 @@ void VRBridgeController::_onProcessErrorOccurred(QProcess::ProcessError error)
         _setLastError(message);
         _setLocalState(QStringLiteral("error"), message);
         _stopSocketTimers();
+        _visionTriggerTimer.stop();
         if (_videoBridge) {
             _videoBridge->stop();
         }
@@ -807,6 +832,109 @@ void VRBridgeController::_pollStatus()
     }
 }
 
+void VRBridgeController::_syncVisionOverlay()
+{
+    if (!_videoBridge || !_videoBridge->isPublishing()) {
+        return;
+    }
+    BynCatchStatus* catchStatus = BynCatchStatus::instance();
+    if (!catchStatus) {
+        return;
+    }
+
+    VRVideoBridge::VisionOverlay overlay;
+    overlay.running = catchStatus->running();
+    overlay.tracking = catchStatus->tracking();
+    overlay.trackingLost = catchStatus->trackingLost();
+    overlay.caught = catchStatus->caught();
+    overlay.frameSequence = catchStatus->frameSequence();
+    overlay.imageWidth = catchStatus->frameWidth();
+    overlay.imageHeight = catchStatus->frameHeight();
+
+    const QVariantList detections = catchStatus->detections();
+    overlay.detections.reserve(detections.size());
+    for (const QVariant& entry : detections) {
+        const QVariantMap map = entry.toMap();
+        VRVideoBridge::OverlayBox box;
+        box.x = map.value(QStringLiteral("x")).toFloat();
+        box.y = map.value(QStringLiteral("y")).toFloat();
+        box.width = map.value(QStringLiteral("width")).toFloat();
+        box.height = map.value(QStringLiteral("height")).toFloat();
+        box.confidence = map.value(QStringLiteral("confidence")).toFloat();
+        box.classId = map.value(QStringLiteral("classId"), -1).toInt();
+        if (!(box.width > 0.0f) || !(box.height > 0.0f)) {
+            continue;
+        }
+        overlay.detections.append(box);
+        if (overlay.detections.size() >= static_cast<qsizetype>(qgc_vr_shm::kMaxDetections)) {
+            break;
+        }
+    }
+
+    const QVariantMap tracked = catchStatus->trackedBox();
+    if (!tracked.isEmpty()) {
+        VRVideoBridge::OverlayBox box;
+        box.x = tracked.value(QStringLiteral("x")).toFloat();
+        box.y = tracked.value(QStringLiteral("y")).toFloat();
+        box.width = tracked.value(QStringLiteral("width")).toFloat();
+        box.height = tracked.value(QStringLiteral("height")).toFloat();
+        box.confidence = tracked.value(QStringLiteral("confidence")).toFloat();
+        if (box.width > 0.0f && box.height > 0.0f) {
+            overlay.hasTrackedBox = true;
+            overlay.trackedBox = box;
+        }
+    }
+
+    _videoBridge->publishVisionOverlay(overlay);
+}
+
+void VRBridgeController::_pollVisionSelection()
+{
+    if (!_videoBridge) {
+        return;
+    }
+    VRVideoBridge::SelectionRequest request;
+    if (!_videoBridge->takeSelectionRequest(&request)) {
+        return;
+    }
+
+    BynCatchStatus* catchStatus = BynCatchStatus::instance();
+    if (!catchStatus || !catchStatus->running() || catchStatus->tracking()) {
+        qCWarning(VRBridgeControllerLog) << "Ignoring VR selection: catch is not accepting targets";
+        return;
+    }
+    if (!(request.width > 0.0f) || !(request.height > 0.0f) ||
+        request.x >= 1.0f || request.y >= 1.0f ||
+        request.x + request.width <= 0.0f || request.y + request.height <= 0.0f) {
+        qCWarning(VRBridgeControllerLog) << "Ignoring VR selection: invalid box";
+        return;
+    }
+
+    const int frameWidth = catchStatus->frameWidth() > 0 ? catchStatus->frameWidth() : 640;
+    const int frameHeight = catchStatus->frameHeight() > 0 ? catchStatus->frameHeight() : 480;
+    const double marginX = std::max(2.0, frameWidth * 0.01) / frameWidth;
+    const double marginY = std::max(2.0, frameHeight * 0.01) / frameHeight;
+    const bool edge = request.x <= marginX || request.y <= marginY ||
+        request.x + request.width >= 1.0 - marginX ||
+        request.y + request.height >= 1.0 - marginY;
+    if (edge) {
+        qCWarning(VRBridgeControllerLog) << "Rejected VR selection: edge target box"
+            << request.x << request.y << request.width << request.height;
+        return;
+    }
+
+    if (!catchStatus->beginTracking(request.frameSequence, request.x, request.y,
+                                    request.width, request.height)) {
+        qCWarning(VRBridgeControllerLog) << "Failed to start tracking from VR selection"
+            << request.frameSequence << request.x << request.y
+            << request.width << request.height;
+        return;
+    }
+    qCInfo(VRBridgeControllerLog) << "Started BYN tracking from VR selection seq"
+        << request.frameSequence << "box" << request.x << request.y
+        << request.width << request.height;
+}
+
 void VRBridgeController::_setLastError(const QString& error)
 {
     if (_lastError == error) {
@@ -916,6 +1044,7 @@ void VRBridgeController::_shutdownProcess()
         return;
     }
     _shutdownRequested = true;
+    _visionTriggerTimer.stop();
     if (_process.state() == QProcess::NotRunning) {
         if (_videoBridge) {
             _videoBridge->stop();
@@ -936,3 +1065,67 @@ void VRBridgeController::_shutdownProcess()
         _videoBridge->stop();
     }
 }
+
+#else
+
+Q_GLOBAL_STATIC(VRBridgeController, s_vrBridgeController)
+
+VRBridgeController::VRBridgeController(QObject* parent)
+    : QObject(parent)
+{
+}
+
+VRBridgeController::~VRBridgeController() = default;
+
+VRBridgeController* VRBridgeController::instance()
+{
+    return s_vrBridgeController();
+}
+
+VRBridgeController* VRBridgeController::create(QQmlEngine*, QJSEngine*)
+{
+    VRBridgeController* controller = instance();
+    QJSEngine::setObjectOwnership(controller, QJSEngine::CppOwnership);
+    return controller;
+}
+
+QString VRBridgeController::statusSummary() const
+{
+    return tr("VR Disabled");
+}
+
+void VRBridgeController::setExecutablePath(const QString&) {}
+void VRBridgeController::setConfigPath(const QString&) {}
+void VRBridgeController::setVideoSourceMode(const QString&) {}
+void VRBridgeController::setVideoUri(const QString&) {}
+void VRBridgeController::setVideoPipeline(const QString&) {}
+void VRBridgeController::setAutoStartWivrn(bool) {}
+
+void VRBridgeController::setVideoSourceSink(QObject*, QObject*) {}
+void VRBridgeController::releaseVideoSourceSink(QObject*) {}
+
+bool VRBridgeController::start()
+{
+    return false;
+}
+
+void VRBridgeController::stop() {}
+void VRBridgeController::recenter() {}
+void VRBridgeController::refreshStatus() {}
+void VRBridgeController::refreshHostSettings() {}
+
+void VRBridgeController::_onProcessStarted() {}
+void VRBridgeController::_onProcessFinished(int, QProcess::ExitStatus) {}
+void VRBridgeController::_onProcessErrorOccurred(QProcess::ProcessError) {}
+void VRBridgeController::_onProcessReadyReadStandardOutput() {}
+void VRBridgeController::_onProcessReadyReadStandardError() {}
+void VRBridgeController::_onSocketConnected() {}
+void VRBridgeController::_onSocketDisconnected() {}
+void VRBridgeController::_onSocketReadyRead() {}
+void VRBridgeController::_onSocketErrorOccurred(QLocalSocket::LocalSocketError) {}
+void VRBridgeController::_tryConnectSocket() {}
+void VRBridgeController::_pollStatus() {}
+void VRBridgeController::_syncVisionOverlay() {}
+void VRBridgeController::_pollVisionSelection() {}
+
+#endif

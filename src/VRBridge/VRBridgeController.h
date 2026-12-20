@@ -23,6 +23,7 @@ class VRBridgeController : public QObject
     QML_ELEMENT
     QML_SINGLETON
 
+    Q_PROPERTY(bool available READ available CONSTANT)
     Q_PROPERTY(bool processRunning READ processRunning NOTIFY processRunningChanged)
     Q_PROPERTY(bool sessionRunning READ sessionRunning NOTIFY statusChanged)
     Q_PROPERTY(QString state READ state NOTIFY statusChanged)
@@ -57,6 +58,14 @@ public:
     static VRBridgeController* instance();
     static VRBridgeController* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
 
+    [[nodiscard]] bool available() const
+    {
+#ifdef QGC_ENABLE_VR
+        return true;
+#else
+        return false;
+#endif
+    }
     [[nodiscard]] bool processRunning() const
     {
         return _process.state() != QProcess::NotRunning;
@@ -134,6 +143,8 @@ private slots:
     void _onSocketErrorOccurred(QLocalSocket::LocalSocketError socketError);
     void _tryConnectSocket();
     void _pollStatus();
+    void _syncVisionOverlay();
+    void _pollVisionSelection();
 
 private:
     static QString _defaultExecutablePath();
@@ -168,6 +179,7 @@ private:
     QLocalSocket _socket;
     QTimer _socketRetryTimer;
     QTimer _statusPollTimer;
+    QTimer _visionTriggerTimer;
     QString _stdoutBuffer;
     QString _socketBuffer;
     QString _stderrBuffer;

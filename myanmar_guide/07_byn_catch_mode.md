@@ -1,4 +1,4 @@
-# BYN Catch Mode — Implementation Guide
+# $\color{#00c853}{\text{BYN Catch Mode — Implementation Guide}}$
 
 BYN Catch သည် QGroundControl ဘက်မှ စတင်ပေးသော custom catch workflow တစ်ခု ဖြစ်သည်။ အဓိက လုပ်ငန်းစဉ်မှာ-
 
@@ -13,7 +13,7 @@ BYN Catch သည် QGroundControl ဘက်မှ စတင်ပေးသေ�
 
 ---
 
-## 1. End-to-End Flow (Color Mermaid)
+## $\color{red}{\text{1. End-to-End Flow (Color Mermaid)}}$
 
 ```mermaid
 flowchart TD
@@ -49,11 +49,13 @@ flowchart TD
     J -- timeout / rejected --> HOLD
     J -- Offboard confirmed --> K["CATCH_TRACKING<br/>Follower output သို့ 0.4 s blend<br/>control 200 Hz + guidance 40 Hz + stream 25 Hz"]:::track
     K --> L{"Tracker observation fresh?"}:::gate
-    L -- Yes --> M["VisionPngFollower: PNG + yaw control<br/>bbox_width/image_width >= 0.25 ဆိုလျှင်<br/>vz=0 ကို session အတွက် latch"]:::track
+    L -- Yes --> M["VisionPngFollower: PNG + yaw control<br/>demo တွင် stop_width_ratio=1.0<br/>0.25 vertical latch ပိတ်ထားသည်"]:::track
     M --> K
     L -- Lost / timeout --> N["COAST<br/>Coast velocity ကို timeout အထိ ထိန်း<br/>yaw_rate = 0"]:::loss
     N -- Fresh observation ပြန်ရ --> K
-    N -- Coast timeout --> O["HOVER_LOST<br/>Stream (0,0,0,0) ကို ဆက်<br/>Offboard ထဲတွင်ပင် နေရစ်<br/>Orbit/search မပြန်"]:::loss
+    N -- Coast timeout --> O["HOVER_LOST<br/>Detector/tracker ရပ်<br/>Stream (0,0,0,0) ကို ဆက်<br/>Offboard ထဲတွင်ပင် နေရစ်<br/>Orbit/search မပြန်"]:::loss
+    M --> C1{"Simulator ground-truth<br/>caught event?"}:::gate
+    C1 -- Yes --> CAUGHT["CAUGHT<br/>caught flag = true<br/>Position mode request<br/>confirm ရလျှင် stream ရပ်"]:::done
 
     F --> CANCEL{"Cancel / Manual Stop /<br/>Failsafe?"}:::gate
     H --> CANCEL
@@ -70,7 +72,7 @@ flowchart TD
 
 ---
 
-## 2. State Machine (Color Mermaid)
+## $\color{red}{\text{2. State Machine (Color Mermaid)}}$
 
 ```mermaid
 flowchart LR
@@ -99,7 +101,7 @@ flowchart LR
     HOVER -.->|Remain HOVER_LOST<br/>fresh target ပြန်လာလျှင်လည်း<br/>automatic recovery မလုပ်| HOVER
 ```
 
-### State တစ်ခုချင်း အဓိပ္ပါယ်
+### $\color{cyan}{\text{State တစ်ခုချင်း အဓိပ္ပါယ်}}$
 
 | State | အဓိပ္ပါယ် | ထွက်နိုင်သော လမ်းကြောင်း |
 |---|---|---|
@@ -109,12 +111,13 @@ flowchart LR
 | `CATCH_HANDOFF` | Click ရွေးထားသော target အတွက် velocity seed stream နှင့် Offboard mode handoff ကို လုပ်နေသည် | Offboard confirmed → `CATCH_TRACKING`; timeout/reject/tracker init fail → `STOP` |
 | `CATCH_TRACKING` | Offboard တွင် tracker observation များကို follower ထံပေးပြီး PNG velocity + yaw-rate setpoint stream လုပ်နေသည် | Vision lost → `COAST`; cancel/manual/failsafe → `STOP` |
 | `COAST` | Vision loss ဖြစ်ပြီး last coast velocity ကို timeout အထိ ထိန်းနေသည်။ Yaw rate ကို 0 ထားသည် | Fresh valid observation → `CATCH_TRACKING`; coast timeout → `HOVER_LOST`; cancel/failsafe → `STOP` |
-| `HOVER_LOST` | Offboard ထဲတွင်ပင် ဆက်နေပြီး `(0,0,0,0)` setpoint ကို stream လုပ်သည်။ Orbit သို့ မပြန်၊ yaw search မဖွင့် | Cancel/manual/failsafe → `STOP` |
+| `HOVER_LOST` | Offboard ထဲတွင်ပင် ဆက်နေပြီး `(0,0,0,0)` setpoint ကို stream လုပ်သည်။ Detector/tracker/overlay ကို ရပ်ထားသည်။ Orbit သို့ မပြန်၊ yaw search မဖွင့် | Cancel/manual/failsafe → `STOP` |
+| `CAUGHT` | Simulator runner ရဲ့ ground-truth capture event ကို လက်ခံပြီး `caught = true` ဖြစ်သည်။ Detector/tracker/overlay နှင့် PNG guidance ရပ်ကာ `Position` mode ကို request လုပ်သည်; confirm မရမချင်း Offboard `(0,0,0,0)` stream ဆက်၊ confirm ရလျှင် stream ရပ်ပြီး `IDLE` သို့ ပြန်ကာ manual control ရသည်။ CSV ကို `caught=1` row ဖြင့် save/stops လုပ်သည် | Cancel/manual/failsafe → `STOP` |
 | `STOP` | Detector/tracker/red overlay ကို ရှင်းပြီး Hold သို့မဟုတ် RTL transition ကို စောင့်နေသည်။ Stream ရှိသေးလျှင် zero setpoint stream ကို ဆက်ပို့သည် | Hold/RTL confirmed သို့မဟုတ် Offboard မှ ထွက်ကြောင်းသေချာပြီးလျှင် stream ရပ်ကာ `IDLE` |
 
 ---
 
-## 3. Handoff / Offboard Timing (Color Mermaid Sequence)
+## $\color{red}{\text{3. Handoff / Offboard Timing (Color Mermaid Sequence)}}$
 
 ```mermaid
 sequenceDiagram
@@ -190,7 +193,7 @@ sequenceDiagram
 
 ---
 
-## 4. Vision / Thread / Data Pipeline (Color Mermaid)
+## $\color{red}{\text{4. Vision / Thread / Data Pipeline (Color Mermaid)}}$
 
 ```mermaid
 flowchart LR
@@ -237,7 +240,7 @@ flowchart LR
     FW --> V
 ```
 
-### Thread နှင့် Timing အကျဉ်း
+### $\color{cyan}{\text{Thread နှင့် Timing အကျဉ်း}}$
 
 | အပိုင်း | Rate / Thread | တာဝန် |
 |---|---|---|
@@ -251,9 +254,9 @@ flowchart LR
 
 ---
 
-## 5. Operator Experience နှင့် UI အသေးစိတ်
+## $\color{red}{\text{5. Operator Experience နှင့် UI အသေးစိတ်}}$
 
-### 5.1 Activation နှင့် Dialog
+### $\color{cyan}{\text{5.1 Activation နှင့် Dialog}}$
 
 `BynCatchController::canActivate()` သည် အောက်ပါအားလုံး မှန်ကန်မှသာ `true` ပြန်သည်-
 
@@ -262,7 +265,7 @@ flowchart LR
 - Vehicle ရဲ့ firmware plugin က `supportsGuidedVelocityControl()` ကို support လုပ်ရမည် (PX4 multirotor/VTOL တွင် true; APM/generic တွင် default false)
 - လက်ရှိ BYN Catch running မဖြစ်ရမည်
 
-`BynCatchConfirmDialog.qml` တွင် ရှိပြီးသား default များကို ထိန်းသိမ်းထားပြီး **Position search (manual flight, no orbit)** checkbox ကို ထည့်ထားသည်။ Checkbox ကို check လုပ်ပါက Orbit Radius/Turns fields များ disable ဖြစ်ပြီး estimated orbit warning မပြဘဲ manual position search အကြောင်း note ကို ပြသည်။
+`BynCatchConfirmDialog.qml` တွင် ရှိပြီးသား default များကို ထိန်းသိမ်းထားပြီး **Position search (manual flight, no orbit)** checkbox ကို default check လုပ်ထားသည်။ Checkbox ကို check လုပ်ပါက Orbit Radius/Turns fields များ disable ဖြစ်ပြီး estimated orbit warning မပြဘဲ manual position search အကြောင်း note ကို ပြသည်။
 
 | Field | Default | အပြုအမူ |
 |---|---|---|
@@ -270,11 +273,13 @@ flowchart LR
 | Turns | **1** | 1 နှင့် အထက် whole number |
 | Failsafe Timeout (min) | **10** | 1 နှင့် အထက် whole number |
 | Orbit Speed | **1 m/s** | Fixed (UI မှ မပြောင်းနိုင်) |
+| Position Search | **Checked** | Orbit Radius/Turns disable; manual flight, no orbit |
 | Warning Label | Estimated orbit time > failsafe timeout ဆိုလျှင် ပြ | `2π × radius × turns / speed` ဖြင့် ခန့်မှန်း |
 
 **Confirm** နှိပ်မှသာ `BynCatchController::start()` ကို ခေါ်သည်။ **Cancel** နှိပ်ပါက dialog ပိတ်ပြီး ဘာမှမလုပ်ပါ။
 
-### 5.2 Orbit Search (`ORBIT_SEARCH`)
+### $\color{cyan}{\text{5.2 Orbit Search (ORBIT SEARCH)}}$
+Code: `ORBIT_SEARCH`
 
 - လက်ရှိ vehicle coordinate ကို orbit center အဖြစ် ယူသည်။
 - `Vehicle::guidedModeOrbit(center, radius, amslAltitude, turns, velocityMps)` မှတဆင့် `MAV_CMD_DO_ORBIT` ကို ပို့သည်။
@@ -283,7 +288,8 @@ flowchart LR
 - Requested turns ပြည့်သွားပါက အရင် behavior အတိုင်း RTL path ကို သွားသည်။
 - Operator က detection box ကို click လုပ်သည်နှင့် `_beginCatchHandoff()` စတင်ပြီး `_turnTracking = false` လုပ်ကာ turn ရေတွက်ခြင်းကို ဆိုင်းငံ့သည်။
 
-### 5.2.1 Position Search (`POSITION_SEARCH`)
+### $\color{cyan}{\text{5.2.1 Position Search (POSITION SEARCH)}}$
+Code: `POSITION_SEARCH`
 
 `Position search (manual flight, no orbit)` ကို check လုပ်ပြီး Confirm နှိပ်ပါက-
 
@@ -295,7 +301,7 @@ flowchart LR
 - Search phase မှာ cancel လုပ်ပါက vehicle ရဲ့ current flight mode ကို မပြောင်းဘဲ BYN Catch detection/failsafe ကိုပဲ ရပ်လိုက်သည်။ (Offboard catch ထဲ cancel လုပ်ပါက ယခင်အတိုင်း safe Hold transition လုပ်သည်။)
 - Toolbar status label တွင် `BYN Catch (Position)` ဟု ပြသည်။
 
-### 5.3 Detection Overlay နှင့် Click Selection
+### $\color{cyan}{\text{5.3 Detection Overlay နှင့် Click Selection}}$
 
 `BynCatchStatus.running` true ဖြစ်နေစဉ် active Video View output ပေါ်တွင် `BynDroneDetectionsOverlay.qml` ကို ပြသည်-
 
@@ -308,6 +314,7 @@ flowchart LR
   ဖြင့် map လုပ်သည်။ ထို့ကြောင့် `PreserveAspectFit` (letterbox ပါ) နှင့် `PreserveAspectCrop` (ဘေး crop ပါ) နှစ်မျိုးလုံးတွင် box များ မှန်ကန်စွာ နေရာချသည်။ Overlay ကို `clip: true` ထားသည်။
 - Overlay သည် active video output ကိုသာ sink အဖြစ် bind လုပ်သည်။ Parent visibility ကို စစ်ဆေးပြီး hidden overlay တစ်ခုက အခြား active overlay ရဲ့ sink ကို မဖျက်နိုင်အောင် `BynCatchStatus::setVideoSink(videoSink, owner)` မှာ owner check ထည့်ထားသည်။
 - Click လုပ်လျှင် overlay က click coordinate ကို contentRect ကနေ image coordinate သို့ ပြန်ပြောင်းပြီး ထိတဲ့ detection များထဲမှ အတိုဆုံး/အသေးဆုံး box ကို ရွေးသည်။
+- ရွေးထားသော box သည် frame edge margin (1%, minimum 2 px) ထဲ ကပ်နေလျှင် warning dialog ပြပြီး handoff ကို reject လုပ်သည်; green detection နှင့် detection gating ကို မပြောင်းပါ။
 - ရွေးထားသော box ရဲ့ exact `frameSequence` နှင့် normalized box ကို `BynCatchStatus::beginTracking()` သို့ ပို့သည်။
 
 `BynDroneDetector` worker သည် နောက်ဆုံး frame `12` ခုအထိ bounded recent-frame cache ကို `frameSequence` ဖြင့် သိမ်းထားသည်။ ထို့ကြောင့် click လုပ်ချိန် screen ပေါ်တွင် ပြထားသော frame သည် worker queue ထဲတွင် နောက်ကျသွားသော်လည်း **တိတိကျကျ ထို frame ပေါ်တွင်သာ** `LightTracker::init()` ကို လုပ်သည်။ Frame မတွေ့တော့ပါက wrong frame ပေါ်တွင် tracker မစတင်ဘဲ `trackingInitFailed` ပို့ပြီး catch ကို Hold သို့ abort လုပ်သည်။
@@ -318,7 +325,7 @@ Click လုပ်သည်နှင့်-
 - Green detections list ကို ရှင်းလင်းသည်။
 - `LightTracker` init အောင်မြင်ပြီး ပထမ observation ပို့လာသောအခါ worker မှ normalized tracker box နှင့် `stampNs` ကို update လုပ်သည်။
 
-### 5.4 Tracker Observation Contract
+### $\color{cyan}{\text{5.4 Tracker Observation Contract}}$
 
 Worker thread မှ `BynDroneDetector` signal များကို main thread သို့ queued connection ဖြင့် ပို့သည်-
 
@@ -343,19 +350,20 @@ observation.x / y / width / height = pixel box
 
 ---
 
-## 6. CATCH_HANDOFF နှင့် Offboard Transition အသေးစိတ်
+## $\color{red}{\text{6. CATCH HANDOFF နှင့် Offboard Transition အသေးစိတ်}}$
+Code: `CATCH_HANDOFF`
 
-### 6.1 Follower Object ဖန်တီးခြင်းနှင့် Camera Config Override
+### $\color{cyan}{\text{6.1 Follower Object ဖန်တီးခြင်းနှင့် Camera Config Override}}$
 
 Click ဖြစ်ပြီး `CATCH_HANDOFF` စတင်ချိန်တွင် `BynCatchController::_beginCatchHandoff()` သည်-
 
 1. `BynVehicleAdapter` ကို လက်ရှိ `Vehicle*` ဖြင့် ဖန်တီးသည်။
 2. `VisionPngConfig` ကို ဖန်တီးသည်။ Default များသည် `vision_png_params.yaml` နှင့် ကိုက်ညီသည်-
-   - `stop_width_ratio = 0.25`
+   - `stop_width_ratio = 1.0` (demo; 0.25 vertical latch disabled)
    - `coast_thresh_timeout_seconds = 0.10`
    - `detection_timeout_seconds = 0.20`
    - `lost_thresh_timeout_seconds = 1.0`
-   - `mpc_yawrate_auto_max = 60°`, `horizontal_speed = 6 m/s`, etc.
+   - `mpc_yawrate_auto_max = 60°`, `horizontal_speed = 3 m/s`, etc.
 3. **Actual frame dimensions** ကို `BynCatchStatus.frameWidth/frameHeight` မှ ယူပြီး config ကို override လုပ်သည်-
    - `image_width`, `image_height` = actual frame size
    - `principal_point_x = image_width / 2`
@@ -364,7 +372,7 @@ Click ဖြစ်ပြီး `CATCH_HANDOFF` စတင်ချိန်တွ
 4. `camera_to_body` ကို upward camera geometry အတိုင်း သတ်မှတ်သည်။
 5. `VisionPngFollower` ကို `std::move(adapter)` ဖြင့် ဖန်တီးပြီး `begin_tracking()` ကို ခေါ်သည်။ ထို function က PNG/tracker state များကို session အသစ်အတွက် reset လုပ်ပြီး `state_ = MissionStage::INTERCEPT` ထားသည်။
 
-### 6.2 Seed Velocity Stream နှင့် Warmup
+### $\color{cyan}{\text{6.2 Seed Velocity Stream နှင့် Warmup}}$
 
 `CATCH_HANDOFF` တွင် `BynVehicleAdapter::state()` ကို ဖတ်ပြီး QGC `Vehicle` ၏ `localPosition` facts (NED) မှ `vx/vy/vz` ကို ရယူသည်-
 
@@ -377,7 +385,7 @@ Click ဖြစ်ပြီး `CATCH_HANDOFF` စတင်ချိန်တွ
 
 ဤအဆင့်သည် PX4 Offboard သို့ မဝင်မီ setpoint stream ကို အရင်စတင်ထားရန် လိုအပ်ချက်နှင့် ကိုက်ညီပြီး mode ပြောင်းချိန်တွင် velocity ခုန်မသွားအောင် ကူညီသည်။
 
-### 6.3 Offboard Request / Confirm / Reject
+### $\color{cyan}{\text{6.3 Offboard Request / Confirm / Reject}}$
 
 Warmup ပြီးလျှင် controller က `enterGuidedVelocityControl()` ကို ခေါ်သည်။ PX4 plugin က-
 
@@ -388,7 +396,7 @@ Warmup ပြီးလျှင် controller က `enterGuidedVelocityControl()`
 - `MAV_CMD_DO_SET_MODE` command result reject ဖြစ်ပါက `mavCommandResult` handler မှတဆင့် Hold သို့ abort လုပ်သည်။
 - Track handoff အတွင်း `trackingInitFailed` ဖြစ်ပါက Hold သို့ abort လုပ်သည်။
 
-### 6.4 Ramp / Blend
+### $\color{cyan}{\text{6.4 Ramp / Blend}}$
 
 Offboard confirm ပြီးနောက် `CATCH_TRACKING` တွင် stream output ကို 0.4 s linear blend ဖြင့် seed velocity မှ follower/PNG output သို့ ပြောင်းသည်-
 
@@ -404,15 +412,20 @@ Target setpoint မရှိသေးပါက zero ကို အသုံးပ
 
 ---
 
-## 7. Vision Guidance — Upward Camera Geometry နှင့် PNG Control
+## $\color{red}{\text{7. Vision Guidance — Upward Camera Geometry နှင့် PNG Control}}$
 
-### 7.1 Camera Coordinate Frames
+### $\color{cyan}{\text{7.1 Camera Coordinate Frames}}$
 
 MuJoCo XML ရှိ upward camera သည်-
 
 ```xml
-<camera name="upward" mode="fixed" pos="0.85 0 0.435" quat="0 1 0 0" fovy="90"/>
+<camera name="upward" mode="fixed" pos="0 0 0.435" quat="0 1 0 0" fovy="90"/>
 ```
+
+> **Simulation-only note:** လက်ရှိ XML ကို x/y center `pos="0 0 0.435"`
+> သို့ ပြောင်းထားသည်။ Hardware design ၏ မူလ offset မှာ
+> `pos="0.85 0 0.435"` (capture volume အပြင်) ဖြစ်ပြီး real build တွင်
+> Q3 range-based camera-offset correction နှင့် ပြန်သုံးရမည်။
 
 ထို camera အတွက် coordinate relationship များမှာ-
 
@@ -429,9 +442,9 @@ R_c2b = [[1,  0,  0],
          [0,  0, -1]]
 ```
 
-ဖြစ်သည်။ `VisionPngConfig`/`CameraConfig` သည် CV convention ကို သိမ်းပြီး `camera_to_body` matrix အဖြစ် သိမ်းသည်။ Config ဖတ်ရာတွင် proper rotation matrix ဟုတ်မဟုတ် (`R^T R = I`, determinant = 1) ကို validate လုပ်သည်။ Optical center `(0.85, 0, 0.435)` FLU ကို body frame FRD တွင် `position_body_m = [0.85, 0, -0.435]` အဖြစ် မှတ်ထားသည်။
+ဖြစ်သည်။ `VisionPngConfig`/`CameraConfig` သည် CV convention ကို သိမ်းပြီး `camera_to_body` matrix အဖြစ် သိမ်းသည်။ Config ဖတ်ရာတွင် proper rotation matrix ဟုတ်မဟုတ် (`R^T R = I`, determinant = 1) ကို validate လုပ်သည်။ လက်ရှိ simulation optical center `(0, 0, 0.435)` FLU ကို body frame FRD တွင် `position_body_m = [0.0, 0.0, -0.435]` အဖြစ် မှတ်ထားသည်။ Hardware design မူလ optical center မှာ `(0.85, 0, 0.435)` FLU → `[0.85, 0, -0.435]` FRD ဖြစ်သည်။
 
-### 7.2 Body → NED Rotation (BynVehicleAdapter)
+### $\color{cyan}{\text{7.2 Body → NED Rotation (BynVehicleAdapter)}}$
 
 `BynVehicleAdapter::state()` သည် QGC `VehicleFactGroup` မှ-
 
@@ -454,7 +467,7 @@ ray_ned      = R_body_to_ned * ray_body_frd
 
 ဖြင့် NED frame သို့ ရောက်ပြီး elevation `LOS_angle_v` နှင့် azimuth `LOS_angle_z` ကို တွက်သည်။ ဥပမာ target သည် image center ရဲ့ အပေါ်ဘက်တွင်ရှိပါက upward camera တွင် body-up ray ဖြစ်သဖြင့် NED `vz < 0` (climb) command ထွက်သည်။ Target သည် image ရဲ့ ညာဘက်တွင်ရှိပါက CV x → body forward ဖြစ်သဖြင့် yaw 0 တွင် NED `vx > 0` ထွက်သည်။
 
-### 7.3 PNG-Only Guidance
+### $\color{cyan}{\text{7.3 PNG-Only Guidance}}$
 
 - `rom_define_byn_follower.h` တွင် RL macro များကို 0 ထားသည်။
 - `VisionPngFollower` သည် detection အသစ်တိုင်းအတွက် pixel error `ex`, `ey` ကို center မှ တွက်ပြီး LOS angles များကို update လုပ်သည်။
@@ -463,20 +476,88 @@ ray_ned      = R_body_to_ned * ray_body_frd
 - Tracker observation များသည် timestamp stale/future/out-of-order ဖြစ်ပါက follower က reject လုပ်သည်။
 - `coast_thresh_timeout_seconds = 0.10`, `detection_timeout_seconds = 0.20`, `lost_thresh_timeout_seconds = 1.0` များဖြင့် vision loss logic ကို စီမံသည်။
 
-### 7.4 Altitude Hold Latch (`bbox_width / image_width >= 0.25`)
+### $\color{cyan}{\text{7.4 Debug Log — Detector မှ PNG Output အထိ}}$
+
+BYN Catch တွင် ROM_DEBUG အရောင် debug log များဖြင့် detector → LightTracker → follower (RL/PNG) → BYN Catch stream အထိ အဆင့်ဆင့် ကြည့်နိုင်သည်။ အရောင်နှင့် Docker build အသေးစိတ်ကို `myanmar_guide/12_debug.md` တွင် မှတ်တမ်းတင်ထားသည်။
+
+| အဆင့် | Prefix / Macro | Color | ဥပမာ |
+|---|---|---|---|
+| Detector | `[BYN][DETECTOR]` (`BYN_DEBUG_DETECTOR`) | Green | `detect input=720x576 output=25200x6 detections=6`, `publish seq=1 count=6` |
+| LightTracker | `[BYN][LIGHT_TRACKER]` (`BYN_DEBUG_LIGHT_TRACKER`) | Yellow | `init ok seq=... pixel=(...) image=720x576`, `track frame=... pos=(...) size=(...) box=(...) score=... lost=0` |
+| Follower (RL/BC) | `[BYN][FOLLOWER][RL]` (`BYN_DEBUG_FOLLOWER_RL`) | BrightMagenta | `policy=disabled USE_GG_28_BC_STEP_7_MLP_V4_PPO=0 png_only=1` (RL enabled ဆိုရင် `bc_v2 mode=SHADOW/ACTIVE cmd=(...)`) |
+| Follower (PNG) | `[BYN][FOLLOWER][PNG]` (`BYN_DEBUG_FOLLOWER_PNG`) | BrightBlue | `begin_tracking state=INTERCEPT image=720x576 ...`, `detection bbox=(...)`, `guidance ex=... ey=... LOS=(...) angle=(...)`, `output vx=... vy=... vz=... yaw_rate=... png=(...) blend=... ex=... ey=... bbox=(...) vz_latch=0` |
+| BYN Catch | `[BYN][CATCH]` (`BYN_DEBUG_CATCH`) | Cyan | `beginTracking seq=...`, `state=CATCH_HANDOFF`, `requesting Offboard`, `Offboard confirmed`, `freq stream_hz=... guidance_hz=... control_hz=... avg_ms=... min_ms=... max_ms=... state=CATCH_TRACKING vx=... vy=... vz=... yaw_rate=...` (၁ စက္ကန့်တစ်ခါ actual measured frequency) |
+| Video sink/frame | `[BYN][VIDEO]` (`BYN_DEBUG_VIDEO`) | Magenta | `bind sink=... running=true`, `video frame=0 size=720x576` |
+
+PNG-only guidance ဖြစ်သောကြောင့် drone ကို မောင်းတဲ့ final output ကို `[BYN][FOLLOWER][PNG] output ...` နှင့် `[BYN][CATCH] freq ...` တို့မှာ မြင်ရမည်။ `[BYN][CATCH] freq` သည် stream timer run နေစဉ် ၁ စက္ကန့်တစ်ခါ ထွက်ပြီး timer interval စာအရ မဟုတ်ဘဲ အမှန်တကယ် ပို့ခဲ့သော `stream_hz` (command send frequency), `guidance_hz`, `control_hz`, နှင့် send interval `min_ms`/`avg_ms`/`max_ms` တို့ကို ပြသည်။ RL/BC policy ကို `USE_GG_28_BC_STEP_7_MLP_V4_PPO=0` ထားသရွေ့ RL log သည် `policy=disabled ... png_only=1` ဖြင့် ပြပြီး drone command မပေးပါ။
+
+### $\color{cyan}{\text{7.5 Altitude Hold Latch (Demo Disabled)}}$
+Code: `altitude_hold_latched_`, `stop_width_ratio`
 
 Follower သည် tracked bbox width ကို actual `config_.image_width` နှင့် နှိုင်းယှဉ်သည်-
 
 ```text
 detect_w >= stop_width_ratio * image_width
-detect_w >= 0.25 * image_width
 ```
 
-ပြည့်မီသည်နှင့် `altitude_hold_latched_` ကို `true` လုပ်ပြီး **catch session တစ်ခုလုံးအတွက်** `vz = 0` ကို latch လုပ်သည်။ နောက်ပိုင်း bbox ပြန်သေးသွားလည်း latch မပြန်ဖြစ်ပါ။ ထို latch သည် vertical velocity `final_vz_cmd`, `last_vz_png_only_`, `last_vz_pid_correction_`, `coast_vz_cmd_` များကို 0 လုပ်သော်လည်း horizontal PNG velocity နှင့် yaw-rate control ကို ဆက်လက်အလုပ်လုပ်စေသည်။ `begin_tracking()` အသစ်တွင် latch ကို reset လုပ်သည်။
+Follower default `stop_width_ratio = 0.25` ဖြစ်သော်လည်း QGC demo config နှင့်
+`vision_png_params.yaml` တွင် **`stop_width_ratio = 1.0`** ထားသဖြင့်
+bbox width က image width အပြည့်မရောက်မချင်း `vz = 0` latch မဖွင့်ပါ။
+ထို့ကြောင့် catch demo တွင် vertical PNG သည် target capture zone အထိ
+ဆက်တက်နိုင်သည်။ Latch ဖွင့်ထားချိန်တွင် `final_vz_cmd`, `last_vz_png_only_`,
+`last_vz_pid_correction_`, `coast_vz_cmd_` များကို 0 လုပ်ပြီး horizontal PNG
+နှင့် yaw-rate control ကိုသာ ဆက်လုပ်သည်။ `begin_tracking()` အသစ်တွင်
+latch ကို reset လုပ်သည်။
+
+### $\color{cyan}{\text{7.6 Ground Truth Caught State}}$
+Code: `CAUGHT`, `caught`, `/tmp/byn_catch_capture.json`
+
+Simulator bridge (`sitl_transport.py`) သည် `RunnerDrone` ရဲ့ ground-truth
+capture zone ကို စစ်ပြီး capture ဖြစ်လျှင် JSON state file တစ်ခုကို
+default `/tmp/byn_catch_capture.json` တွင် ရေးသည်။
+
+```json
+{"caught": true, "body": "runner_drone", "time_s": 12.345, "captured_bodies": ["runner_drone"]}
+```
+
+- Path ကို simulator နှင့် QGC နှစ်ဖက်လုံးတွင် `BYN_CATCH_CAPTURE_FILE`
+  ဖြင့် ပြောင်းနိုင်သည်; simulator CLI တွင် `--capture-file` လည်းရှိသည်။
+- Simulator စတင်ချိန် (`step_once` ပထမ runner step) တွင် `caught: false`
+  ဖြင့် file ကို reset ရေးသည်။
+- QGC `BynCatchController` သည် 100 ms တစ်ခါ poll လုပ်ပြီး `caught == true`
+  ဖြစ်လျှင် `_handleCaught()` ကို ခေါ်သည်။
+- `BynCatchController.caught` နှင့် `BynCatchStatus.caught` သည် `true`
+  ဖြစ်လာပြီး toolbar label တွင် `BYN Catch CAUGHT` ပြသည်။
+- State သည် `CAUGHT` သို့ ပြောင်းသည်; detector/tracker/overlay နှင့်
+  PNG control timers ရပ်သည်။ Controller က `Position` mode ကို request
+  လုပ်ပြီး confirm မရမချင်း Offboard `(0,0,0,0)` stream ဆက်ပို့သည်;
+  confirm ရလျှင် stream ရပ်ပြီး `IDLE` သို့ ပြန်ကာ operator manual
+  control လုပ်နိုင်သည်။
+- CSV ကို `HOVER_LOST` အတွင်းထိ ဖွင့်ထားပြီး နောက်ဆုံး row ကို
+  `caught=1`, `caught_time_s=...` ဖြင့် အမြဲ ရေးပြီး `reason=caught` ဖြင့်
+  save/stops လုပ်သည်။ Tracking မစသေးဘဲ catch ဖြစ်လျှင်လည်း
+  `caught=1` row တစ်ခုပါသော CSV အသစ် ဖွင့်ရေးသည်။
+- Log တွင် `[BYN][CATCH] ground truth caught body="..." sim_time_s=... state=...`
+  နှင့် `[BYN][CATCH] state=CAUGHT` ပေါ်မည်။
+- `start()` သို့မဟုတ် `_cleanup()` တွင် `caught` ကို `false` ပြန် reset လုပ်သည်။
+
+### $\color{cyan}{\text{7.7 Upward Camera Yaw Lock and FOV Guard}}$
+Code: `yaw_control_enabled`, `fov_guard_enabled`
+
+Upward camera တွင် yaw rotation သည် optical axis ပတ်လည် image roll ဖြစ်သဖြင့် target ကို center မရွှေ့နိုင်ဘဲ image edge သို့ လှည့်ပတ်ပို့နိုင်သည်။ ထို့ကြောင့် QGC demo config တွင်-
+
+- `yaw_control_enabled = false` — tracking အတွင်း `yaw_rate = 0` ကို ပို့ပြီး yaw PID ကို မသုံးပါ
+- `fov_guard_enabled = true` — bbox အပါအဝင် image center မှ ဝေးလေ (lateral/vertical error ကြီးလေ) climb ကို လျှော့သည်
+- `fov_guard_start_ratio = 0.50`, `fov_guard_full_ratio = 0.85`, `fov_guard_min_climb_scale = 0.15`
+- `abs(ey_)` သည် `fov_guard_descent_start_ratio = 0.25` ကျော်လျှင် `fov_guard_max_descent_mps = 0.5` အထိ အနည်းငယ် descend လုပ်ပြီး target ကို FOV ထဲပြန်ထိန်းသည် (အပေါ်ဘက်နှင့် အောက်ဘက် နှစ်ဖက်လုံး)
+- `terminal_climb_through_enabled = true`, `terminal_climb_through_width_ratio = 0.15`, `terminal_climb_through_centered_width_ratio = 0.08`, `terminal_climb_through_centered_error_ratio = 0.50`, `terminal_climb_through_center_full_ratio = 0.40`, `terminal_climb_through_center_stop_ratio = 0.75`, `terminal_climb_through_saturation_ratio = 0.90`, `terminal_climb_through_min_climb_mps = 1.0` — bbox width 15% ရောက်လျှင် သို့မဟုတ် bbox width 8% နှင့် `|ex|`/`|ey|` half-image 50% အတွင်းရောက်လျှင် climb-through ကို latch လုပ်ပြီး FOV guard descent bias/climb scaling ကို ပိတ်သည်; centered (`<=0.40`) ဖြစ်ချိန် PNG climb အမြန်ဆုံးနှင့် အနည်းဆုံး `1.0 m/s`၊ off-center `0.75` နားရောက်လျှင် climb ရပ်၊ width/height `0.90` ကျော် full-frame ဖြစ်လျှင်လည်း climb ရပ်သည်
+- PNG azimuth lead ကို LOS rate * `0.15 s` ဖြင့် bounded (azimuth ±20°, elevation ±15°) တွက်ပြီး per-frame lead စုပုံမနေစေရန် ပြင်ထားသည်
+- CSV တွင် နောက်ဆုံး column အဖြစ် `fov_guard_scale` ထည့်ထားသဖြင့် guard က climb ကို ဘယ်လောက်လျှော့နေသလဲ စစ်နိုင်သည်
 
 ---
 
-## 8. Vision Loss — COAST နှင့် HOVER_LOST
+## $\color{red}{\text{8. Vision Loss — COAST နှင့် HOVER LOST}}$
+Code: `HOVER_LOST`
 
 Controller ၏ vision loss management သည် အောက်ပါအတိုင်း အလုပ်လုပ်သည်-
 
@@ -495,9 +576,9 @@ Follower core `VisionPngFollower` တွင်လည်း detection timeout ဖ
 
 ---
 
-## 9. Cancel / Manual Stop / Failsafe RTL — Safe Mode Transitions
+## $\color{red}{\text{9. Cancel / Manual Stop / Failsafe RTL — Safe Mode Transitions}}$
 
-### 9.1 Cancel သို့မဟုတ် Manual Stop
+### $\color{cyan}{\text{9.1 Cancel သို့မဟုတ် Manual Stop}}$
 
 `BynCatchController::cancel()` ခေါ်ခြင်း သို့မဟုတ် catch အတွင်း manual flight-mode ပြောင်းခြင်းတွင် `_beginStopTransition(false, reason)` ကို သုံးသည်-
 
@@ -516,7 +597,7 @@ Manual flight-mode change ကိုလည်း `flightModeChanged` signal မ�
 - `ORBIT_SEARCH` အတွင်း Hold ကို manual ရွေးပါက manual stop အဖြစ် သတ်မှတ်သည်။ (Orbit command ကိုယ်တိုင် mode ပြောင်းသည့် event များကို မမှားယွင်းစေရန် အခြား mode များကို ignore လုပ်သည်။)
 - Catch state များအတွင်း vehicle က Offboard မှ ထွက်ပြီး Hold ဖြစ်သွားပါက stream ရပ်ပြီး cleanup လုပ်သည်။ အခြား non-Offboard mode ဖြစ်ပါက safe stop transition ကို စတင်သည်။
 
-### 9.2 Failsafe Timeout နှင့် RTL
+### $\color{cyan}{\text{9.2 Failsafe Timeout နှင့် RTL}}$
 
 Dialog တွင် သတ်မှတ်ထားသော failsafe timeout (default **10 min**) ကုန်ဆုံးပါက `_finishAndRtl(reason)` ကို ခေါ်သည်-
 
@@ -529,7 +610,7 @@ Dialog တွင် သတ်မှတ်ထားသော failsafe timeout (de
   - Control tick တွင် RTL mode confirm ဖြစ်ခြင်း သို့မဟုတ် vehicle က Offboard မှ ထွက်ပြီး non-Offboard ဖြစ်ကြောင်း စစ်ဆေးသည်။ Confirm ဖြစ်မှသာ stream ရပ်ပြီး cleanup လုပ်သည်။
   - 500 ms တိုင်း RTL request ကို ပြန်ပို့သည်။ Offboard ထဲတွင် ရှိနေသရွေ့ stream ကို မရပ်ပါ။
 
-### 9.3 အခြား Abort အခြေအနေများ
+### $\color{cyan}{\text{9.3 အခြား Abort အခြေအနေများ}}$
 
 | အခြေအနေ | လုပ်ဆောင်ချက် |
 |---|---|
@@ -542,7 +623,7 @@ Dialog တွင် သတ်မှတ်ထားသော failsafe timeout (de
 
 ---
 
-## 10. Firmware Abstraction (PX4 / APM)
+## $\color{red}{\text{10. Firmware Abstraction (PX4 / APM)}}$
 
 `FirmwarePlugin` တွင် guided velocity control အတွက် virtual method များကို ထည့်ထားပြီး controller ထဲတွင် `if (px4)` branch များ မရှိပါ။
 
@@ -558,7 +639,8 @@ Dialog တွင် သတ်မှတ်ထားသော failsafe timeout (de
 - `VehicleSupports` တွင် `guidedVelocityControl` property ထည့်ထားသည်။
 - APM plugin သည် base default အတိုင်း unsupported ဖြစ်နေသဖြင့် `canActivate()` false ဖြစ်ပြီး BYN Catch UI disabled ဖြစ်သည်။
 
-### `SET_POSITION_TARGET_LOCAL_NED` Encoding
+### $\color{cyan}{\text{SET POSITION TARGET LOCAL NED Encoding}}$
+Code: `SET_POSITION_TARGET_LOCAL_NED`
 
 PX4 plugin က velocity + yaw-rate control အတွက် `type_mask` တွင်-
 
@@ -571,7 +653,7 @@ PX4 plugin က velocity + yaw-rate control အတွက် `type_mask` တွင
 
 ---
 
-## 11. BynVehicleAdapter အသေးစိတ်
+## $\color{red}{\text{11. BynVehicleAdapter အသေးစိတ်}}$
 
 `BynVehicleAdapter final : public byn::Follower` သည် QGC `Vehicle` နှင့် follower contract ကို ချိတ်ဆက်ပေးသည်-
 
@@ -593,9 +675,9 @@ Adapter သည် `state()` ကို main thread မှ ဖတ်ပြီး s
 
 ---
 
-## 12. Config / Files / Build Integration
+## $\color{red}{\text{12. Config / Files / Build Integration}}$
 
-### 12.1 Follower Config
+### $\color{cyan}{\text{12.1 Follower Config}}$
 
 `myanmar_developer/byn_drone_follower/config/`
 
@@ -607,16 +689,18 @@ Adapter သည် `state()` ကို main thread မှ ဖတ်ပြီး s
   - `lost_thresh_timeout_seconds: 1.0`
   - `detection_timeout_seconds: 0.20`
   - `approach_enabled: false`
-  - `stop_width_ratio: 0.25`
+  - `yaw_control_enabled: false`, `fov_guard_enabled: true` (upward-camera step 1 guard)
+  - `terminal_climb_through_enabled: true`, `terminal_climb_through_width_ratio: 0.15`, `terminal_climb_through_centered_width_ratio: 0.08`, `terminal_climb_through_centered_error_ratio: 0.50`, `terminal_climb_through_center_full_ratio: 0.40`, `terminal_climb_through_center_stop_ratio: 0.75`, `terminal_climb_through_saturation_ratio: 0.90`, `terminal_climb_through_min_climb_mps: 1.0`
+  - `stop_width_ratio: 1.0` (demo; 0.25 vertical latch disabled)
 - `camera_params.yaml`
   - `byn_catch` section တွင် `principal_point: [320.0, 240.0]`
   - `camera_frame: cv`, `body_frame: px4_frd`
   - `camera_to_body: [[1,0,0],[0,-1,0],[0,0,-1]]`
-  - `position_body_m: [0.85, 0.0, -0.435]`
+  - `position_body_m: [0.0, 0.0, -0.435]` (လက်ရှိ simulation centered; hardware design `[0.85, 0.0, -0.435]`)
 
 Follower library သည် external Eigen3/yaml-cpp header များကို မလိုတော့ဘဲ internal small math subset (`include/byn/math3.hpp`) နှင့် minimal YAML reader (`src/runtime.cpp`) ကို အသုံးပြုသည်။ Logger ရဲ့ `emit()` method ကို Qt `emit` macro နှင့် conflict မဖြစ်အောင် `write()` သို့ ပြောင်းထားသည်။
 
-### 12.2 CMake နှင့် Runtime Assets
+### $\color{cyan}{\text{12.2 CMake နှင့် Runtime Assets}}$
 
 `src/Toolbar/CMakeLists.txt` က-
 
@@ -632,12 +716,12 @@ Follower library သည် external Eigen3/yaml-cpp header များကို
 - `BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH` နှင့် `BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR` compile definition များ သတ်မှတ်သည်။ `BYN_DRONE_DETECTOR_MODEL_PATH` environment variable ဖြင့်လည်း model အစားထိုးနိုင်သည်။
 - Main executable အတွက် `$ORIGIN/../byn_drone_detector/lib` RPATH ထည့်ထားသည်။
 
-### 12.3 အဓိက Source Files
+### $\color{cyan}{\text{12.3 အဓိက Source Files}}$
 
 | File | တာဝန် |
 |---|---|
-| `myanmar_developer/byn_catch/BynCatchController.{h,cc}` | Orbit search၊ handoff၊ tracking/coast/hover၊ Hold/RTL state machine နှင့် timers |
-| `myanmar_developer/byn_catch/BynCatchStatus.{h,cc}` | QML singleton vision/running/tracker state hub |
+| `myanmar_developer/byn_catch/BynCatchController.{h,cc}` | Orbit search၊ handoff၊ tracking/coast/hover/caught၊ Hold/RTL state machine၊ capture-file poll နှင့် timers |
+| `myanmar_developer/byn_catch/BynCatchStatus.{h,cc}` | QML singleton vision/running/tracker/caught state hub |
 | `myanmar_developer/byn_catch/BynDroneDetector.{h,cc}` | Worker thread YOLO detector + LightTracker + frame cache/observation signals |
 | `myanmar_developer/byn_catch/BynVehicleAdapter.{h,cc}` | `byn::Follower` adapter နှင့် QGC `Vehicle` state/firmware setpoint bridge |
 | `src/Toolbar/BynDroneDetectionsOverlay.qml` | Green/red box drawing၊ contentRect mapping၊ click hit-test၊ active sink binding |
@@ -650,12 +734,13 @@ Follower library သည် external Eigen3/yaml-cpp header များကို
 
 ---
 
-## 13. အနှစ်ချုပ်
+## $\color{red}{\text{13. အနှစ်ချုပ်}}$
 
 - BYN Catch သည် **orbit search → operator click → exact-frame tracker → guided Offboard handoff → PNG tracking → safe stop/RTL** လမ်းကြောင်းအတိုင်း အလုပ်လုပ်သည်။
 - Operator က green box ကို click လုပ်သည်နှင့် box သည် red ဖြစ်သွားပြီး ထို exact frame/box ပေါ်တွင်သာ tracker စတင်သည်။
 - Offboard သို့ မဝင်မီ current NED velocity ကို `yaw_rate = 0` ဖြင့် 25 Hz stream လုပ်ပြီး 200 ms warmup ပြီးမှ Offboard request၊ confirm ပြီးမှ 0.4 s blend ဖြင့် follower output ကို လွှဲသည်။
-- Follower သည် upward camera geometry ကို MuJoCo `quat="0 1 0 0"` မှ မှန်ကန်စွာ ရယူပြီး PNG-only guidance ကို run သည်။ `bbox_width / image_width >= 0.25` ဖြစ်လျှင် `vz = 0` ကို session အတွက် latch လုပ်သည်။
-- Vision loss တွင် coast timeout အထိ last coast velocity ကိုထိန်းပြီး ပြီးလျှင် `(0,0,0,0)` ဖြင့် `HOVER_LOST` တွင် Offboard ထဲ၌ပင် ဆက်နေသည်။ Orbit/yaw search မပြန်ပါ။
+- Follower သည် upward camera geometry ကို MuJoCo `quat="0 1 0 0"` မှ မှန်ကန်စွာ ရယူပြီး PNG-only guidance ကို run သည်။ Demo config တွင် `stop_width_ratio = 1.0` ထားသဖြင့် `0.25` vertical latch မဖွင့်ဘဲ target capture zone အထိ ဆက်လုပ်သည်။
+- Vision loss တွင် coast timeout အထိ last coast velocity ကိုထိန်းပြီး ပြီးလျှင် `(0,0,0,0)` ဖြင့် `HOVER_LOST` တွင် Offboard ထဲ၌ပင် ဆက်နေသည်။ Detector/tracker/overlay ကို ရပ်ပြီး Orbit/yaw search မပြန်ပါ။
+- Simulator runner ရဲ့ ground-truth capture event ရလျှင် `CAUGHT` state သို့ ရောက်ပြီး `caught = true` ဖြစ်ကာ `Position` mode ကို request လုပ်သည်; confirm ရလျှင် stream ရပ်ပြီး `IDLE` သို့ ပြန်ကာ operator manual control လုပ်နိုင်သည်။ CSV ကို `caught=1` row ဖြင့် save/stops လုပ်သည်။
 - Cancel/manual stop နှင့် failsafe RTL များတွင် Offboard ထဲ၌ stream ကို ရုတ်တရက် မရပ်ဘဲ zero setpoint stream ဆက်ပေးကာ Hold/RTL confirm ပြီးမှသာ stream ရပ်သည်။
 - Firmware ကွဲပြားမှုများကို `FirmwarePlugin` virtuals များဖြင့် ခွဲထုတ်ထားပြီး APM ကဲ့သို့ guided velocity control မပံ့ပိုးသော firmware များတွင် BYN Catch ကို disable လုပ်ထားသည်။

@@ -20,6 +20,7 @@ Item {
         if (!root.active) {
             if (root._registeredSink) {
                 VRBridgeController.releaseVideoSourceSink(root)
+                BynCatchStatus.setVideoSink(null, root)
                 root._registeredSink = null
             }
             return
@@ -28,6 +29,7 @@ Item {
         if (!sink) {
             if (root._registeredSink) {
                 VRBridgeController.releaseVideoSourceSink(root)
+                BynCatchStatus.setVideoSink(null, root)
                 root._registeredSink = null
             }
             return
@@ -36,12 +38,16 @@ Item {
             VRBridgeController.setVideoSourceSink(sink, root)
             root._registeredSink = sink
         }
+        // Keep re-registering with BynCatchStatus: its QPointer<QVideoSink>
+        // can become null if the video view replaces or destroys its sink.
+        BynCatchStatus.setVideoSink(sink, root)
     }
 
     Component.onCompleted: Qt.callLater(root._sync)
     Component.onDestruction: {
         if (root._registeredSink) {
             VRBridgeController.releaseVideoSourceSink(root)
+            BynCatchStatus.setVideoSink(null, root)
             root._registeredSink = null
         }
     }
@@ -49,9 +55,9 @@ Item {
     onActiveChanged: root._sync()
 
     Timer {
-        interval:   100
-        repeat:     true
-        running:    root.active && root._registeredSink === null
+        interval:    200
+        repeat:      true
+        running:     root.active
         onTriggered: root._sync()
     }
 }

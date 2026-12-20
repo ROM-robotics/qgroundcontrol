@@ -2,11 +2,20 @@
 #include "BynCatchStatus.h"
 #include "BynVehicleAdapter.h"
 #include "byn/vision_png_follower.hpp"
+#include "byn/debug_log.hpp"
+#include "byn_drone_detector/debug_log.hpp"
 
 #include "Vehicle.h"
 
 #include <QtCore/QMetaObject>
 #include <QtCore/QDebug>
+#include <QtCore/QDateTime>
+#include <QtCore/QDir>
+#include <QtCore/QFile>
+#include <QtCore/QFileInfo>
+#include <QtCore/QJsonDocument>
+#include <QtCore/QJsonObject>
+#include <QtCore/QJsonParseError>
 #include <QtCore/QtMath>
 #include <QtMath>
 #include <QtQml/QQmlProperty>
@@ -14,6 +23,12 @@
 #include <algorithm>
 #include <cmath>
 #include <exception>
+#include <iomanip>
+#include <sstream>
+
+#ifdef ROM_DEBUG
+#include <byn/csv_writer.hpp>
+#endif
 
 namespace {
 
@@ -25,7 +40,14 @@ constexpr auto kWarmupDuration = std::chrono::milliseconds(200);
 constexpr auto kOffboardTimeout = std::chrono::milliseconds(2000);
 constexpr auto kStopRetryInterval = std::chrono::milliseconds(500);
 constexpr auto kStopFallbackGrace = std::chrono::milliseconds(300);
+constexpr const char* kDefaultCaptureFilePath = "/tmp/byn_catch_capture.json";
 constexpr double kBlendDurationSeconds = 0.4;
+
+QString captureFilePath()
+{
+    const QString configured = qEnvironmentVariable("BYN_CATCH_CAPTURE_FILE");
+    return configured.isEmpty() ? QString::fromLatin1(kDefaultCaptureFilePath) : configured;
+}
 
 byn::VisionPngConfig buildVisionPngConfig()
 {
@@ -55,8 +77,10 @@ byn::VisionPngConfig buildVisionPngConfig()
                              0.0, 0.0, -1.0;
 
     config.N_png = 4.0;
-    config.horizontal_speed = 6.0;
-    config.position_mode_horizontal_speed = 5.0;
+    // Lower horizontal authority for upward-camera tracking: high tilt/accel
+    // used to push the target out through the lower image edge.
+    config.horizontal_speed = 3.0;
+    config.position_mode_horizontal_speed = 3.0;
     config.d_gain = 1.0;
     config.z_vel_max_speed_up = 2.0;
     config.z_vel_max_speed_down = 1.5;
@@ -92,7 +116,29 @@ byn::VisionPngConfig buildVisionPngConfig()
     config.hybrid_blend_start_width = 40.0;
     config.nn_residual_gain = 1.0;
     config.yaw_rate_limit = 1.8;
-    config.stop_width_ratio = 0.25;
+    // Upward camera: yaw is image roll, not target centering; lock yaw rate
+    // to zero and guard downward climb so the target stays inside the FOV.
+    config.yaw_control_enabled = false;
+    config.fov_guard_enabled = true;
+    config.fov_guard_start_ratio = 0.50;
+    config.fov_guard_full_ratio = 0.85;
+    config.fov_guard_min_climb_scale = 0.15;
+    config.fov_guard_descent_start_ratio = 0.25;
+    config.fov_guard_max_descent_mps = 0.5;
+    // Close-target climb-through: the capture pocket is below the catcher
+    // body, so near the end the drone must keep climbing instead of being
+    // pushed into descent by the FOV guard.
+    config.terminal_climb_through_enabled = true;
+    config.terminal_climb_through_width_ratio = 0.15;
+    config.terminal_climb_through_centered_width_ratio = 0.08;
+    config.terminal_climb_through_centered_error_ratio = 0.50;
+    config.terminal_climb_through_center_full_ratio = 0.40;
+    config.terminal_climb_through_center_stop_ratio = 0.75;
+    config.terminal_climb_through_saturation_ratio = 0.90;
+    config.terminal_climb_through_min_climb_mps = 1.0;
+    // Demo catch runs to the ground-truth capture zone; the 0.25 bbox-width
+    // vertical latch is disabled by pushing its trigger to full frame width.
+    config.stop_width_ratio = 1.0;
     return config;
 }
 
@@ -117,6 +163,9 @@ BynCatchController::BynCatchController(QObject* parent)
     _streamTimer.setTimerType(Qt::PreciseTimer);
     connect(&_streamTimer, &QTimer::timeout, this, &BynCatchController::_onStreamTick);
 
+    _captureTimer.setInterval(100);
+    connect(&_captureTimer, &QTimer::timeout, this, &BynCatchController::_onCapturePoll);
+
     BynCatchStatus* status = BynCatchStatus::instance();
     connect(status, &BynCatchStatus::trackingChanged,
             this, &BynCatchController::_onStatusTrackingChanged);
@@ -133,6 +182,9 @@ BynCatchController::~BynCatchController()
     } else {
         _clearCatchObjects();
     }
+#ifdef ROM_DEBUG
+    _stopCsvLog("destructor");
+#endif
 }
 
 void BynCatchController::setActiveVehicle(QObject* vehicle)
@@ -229,6 +281,7 @@ QString BynCatchController::stateName() const
     case State::CatchTracking: return QStringLiteral("CATCH_TRACKING");
     case State::Coast: return QStringLiteral("COAST");
     case State::HoverLost: return QStringLiteral("HOVER_LOST");
+    case State::Caught: return QStringLiteral("CAUGHT");
     case State::Stop: return QStringLiteral("STOP");
     }
     return QStringLiteral("UNKNOWN");
@@ -242,8 +295,13 @@ bool BynCatchController::canActivate() const
 bool BynCatchController::start()
 {
     if (!canActivate()) {
+        BYN_DEBUG_CATCH("start rejected canActivate=false");
         return false;
     }
+
+    BYN_DEBUG_CATCH("start requested positionSearch=" << _positionSearch
+        << " radiusM=" << _radiusM << " turns=" << _turns
+        << " speedMps=" << _speedMps << " failsafeTimeoutMin=" << _failsafeTimeoutMin);
 
     QGeoCoordinate center;
     double amslAlt = 0.0;
@@ -272,9 +330,23 @@ bool BynCatchController::start()
     _offboardRequested = false;
     _offboardConfirmed = false;
     _stopKind = StopKind::None;
+    if (_caught) {
+        _caught = false;
+        emit caughtChanged();
+    }
+    BynCatchStatus::instance()->setCaught(false);
+
+    _captureFilePath = captureFilePath();
+    const QFileInfo captureInfo(_captureFilePath);
+    _captureFileLastMtimeMs = captureInfo.exists()
+        ? captureInfo.lastModified().toMSecsSinceEpoch() : -1;
+    _captureFileLastSize = captureInfo.exists() ? captureInfo.size() : -1;
+    _captureTimer.start();
+
     _setState(_positionSearch ? State::PositionSearch : State::OrbitSearch);
     emit runningChanged();
     BynCatchStatus::instance()->setRunning(true);
+    BYN_DEBUG_CATCH("started state=" << stateName().toStdString());
 
     if (_positionSearch) {
         _setStatus(tr("BYN Catch: position search — fly manually and click a detected target"));
@@ -301,6 +373,7 @@ void BynCatchController::cancel()
     if (!_running || _state == State::Stop) {
         return;
     }
+    BYN_DEBUG_CATCH("cancel requested state=" << stateName().toStdString());
     _beginStopTransition(false, tr("BYN Catch: cancelled"));
 }
 
@@ -333,12 +406,16 @@ void BynCatchController::_clearMailbox()
 
 void BynCatchController::_cleanup(bool stopFailsafe)
 {
+#ifdef ROM_DEBUG
+    _stopCsvLog("cleanup");
+#endif
     if (stopFailsafe) {
         _failsafeTimer.stop();
     }
     _controlTimer.stop();
     _guidanceTimer.stop();
     _streamTimer.stop();
+    _captureTimer.stop();
     _streamingActive = false;
     _turnTracking = false;
     _offboardRequested = false;
@@ -358,7 +435,13 @@ void BynCatchController::_cleanup(bool stopFailsafe)
         _running = false;
         emit runningChanged();
     }
-    BynCatchStatus::instance()->setRunning(false);
+    if (_caught) {
+        _caught = false;
+        emit caughtChanged();
+    }
+    BynCatchStatus* status = BynCatchStatus::instance();
+    status->setRunning(false);
+    status->setCaught(false);
 }
 
 void BynCatchController::_setState(State state)
@@ -366,7 +449,26 @@ void BynCatchController::_setState(State state)
     if (_state == state) {
         return;
     }
+#ifdef ROM_DEBUG
+    // Keep the CSV open through HOVER_LOST so a late ground-truth capture still
+    // writes its final caught=1 row; cancel/failsafe/cleanup closes it.
+    const bool wasCsvState = _state == State::CatchTracking ||
+        _state == State::Coast || _state == State::HoverLost;
+    const bool isCsvState = state == State::CatchTracking ||
+        state == State::Coast || state == State::HoverLost;
+    if (wasCsvState && !isCsvState) {
+        _stopCsvLog("state_change");
+    }
+#endif
     _state = state;
+    if (state == State::HoverLost || state == State::Caught) {
+        // Stop detector/tracker/overlay as soon as PNG loses the target or the
+        // simulator reports a ground-truth capture. The controller keeps
+        // streaming zero hover setpoints in Offboard, but the tracker must not
+        // drift onto background after tracking ends.
+        BynCatchStatus::instance()->setRunning(false);
+    }
+    BYN_DEBUG_CATCH("state=" << stateName().toStdString());
     emit stateNameChanged();
 }
 
@@ -376,7 +478,7 @@ void BynCatchController::_setStatus(const QString& text)
         return;
     }
     _statusText = text;
-    qDebug() << text;
+    BYN_DEBUG_CATCH("status=\"" << text.toStdString() << "\"");
     emit statusTextChanged();
 }
 
@@ -406,6 +508,7 @@ void BynCatchController::_beginCatchHandoff()
         return;
     }
 
+    BYN_DEBUG_CATCH("begin handoff from state=" << stateName().toStdString());
     _turnTracking = false;
     _setState(State::CatchHandoff);
     _setStatus(tr("BYN Catch: handoff to Offboard"));
@@ -448,6 +551,8 @@ void BynCatchController::_beginCatchHandoff()
     _streamTimer.start();
     _controlTimer.start();
     _guidanceTimer.stop();
+    BYN_DEBUG_CATCH("handoff timers started coastTimeout=" << _visionCoastTimeoutSeconds
+        << " detectionTimeout=" << _visionDetectionTimeoutSeconds);
 }
 
 void BynCatchController::_handleHandoffTick()
@@ -468,6 +573,7 @@ void BynCatchController::_handleHandoffTick()
             } else if (Vehicle* vehicle = _vehicle()) {
                 vehicle->enterGuidedVelocityControl();
             }
+            BYN_DEBUG_CATCH("requesting Offboard");
             _setStatus(tr("BYN Catch: requesting Offboard"));
         }
         return;
@@ -487,6 +593,7 @@ void BynCatchController::_handleHandoffTick()
         _latestObservationLost = false;
         _setState(State::CatchTracking);
         _setStatus(tr("BYN Catch: tracking"));
+        BYN_DEBUG_CATCH("Offboard confirmed");
         _guidanceTimer.start();
     } else if (now >= _offboardDeadline) {
         _beginStopTransition(false, tr("BYN Catch: Offboard handoff timeout"));
@@ -543,10 +650,14 @@ void BynCatchController::_handleTrackingTick()
         if (_latestObservationLost || timedOut) {
             _setState(State::Coast);
             _coastReferenceAt = _hasValidObservation ? _lastValidObservationAt : now;
+            _coastEnteredAt = now;
             _setStatus(tr("BYN Catch: vision lost, coasting"));
         }
     } else if (_state == State::Coast) {
-        if (!_latestObservationLost && _hasValidObservation) {
+        const bool freshValidObservation = _hasValidObservation &&
+            !_latestObservationLost &&
+            _lastValidObservationAt > _coastEnteredAt;
+        if (freshValidObservation) {
             _setState(State::CatchTracking);
             _setStatus(tr("BYN Catch: tracking"));
         } else {
@@ -560,12 +671,60 @@ void BynCatchController::_handleTrackingTick()
     }
 }
 
+void BynCatchController::_handleCaught(const QString& bodyName, double simTimeSec)
+{
+    if (!_running || _caught || _state == State::Idle || _state == State::Stop) {
+        return;
+    }
+
+    _caught = true;
+    emit caughtChanged();
+    BynCatchStatus* status = BynCatchStatus::instance();
+    status->setCaught(true);
+    BYN_DEBUG_CATCH("ground truth caught body=\"" << bodyName.toStdString()
+        << "\" sim_time_s=" << simTimeSec
+        << " state=" << stateName().toStdString());
+#ifdef ROM_DEBUG
+    // Always emit the final caught=1 row, even if the catch is reported while
+    // hovering lost or before tracking started.
+    _logCsvRow(_csvLastSentVx, _csvLastSentVy, _csvLastSentVz,
+               _csvLastSentYawRate, _csvLastBlend);
+    _stopCsvLog("caught");
+#endif
+    _captureTimer.stop();
+    _controlTimer.stop();
+    _guidanceTimer.stop();
+    _clearMailbox();
+    _hasValidObservation = false;
+    _latestObservationLost = false;
+    status->setRunning(false);
+    _setStatus(tr("BYN Catch: target caught"));
+    _setState(State::Caught);
+    if (_streamingActive) {
+        // Keep sending zero velocity in Offboard until Position mode is
+        // confirmed, then release control to the operator for manual return.
+        _streamTimer.start();
+    }
+    if (Vehicle* vehicle = _vehicle()) {
+        _requestPositionMode(vehicle);
+    }
+}
+
 void BynCatchController::_requestHoldMode(Vehicle* vehicle)
 {
     if (!vehicle) {
         return;
     }
     vehicle->leaveGuidedVelocityControl();
+}
+
+void BynCatchController::_requestPositionMode(Vehicle* vehicle)
+{
+    if (!vehicle) {
+        return;
+    }
+    const bool requested = vehicle->setProperty("flightMode", QStringLiteral("Position"));
+    BYN_DEBUG_CATCH("request Position mode result=" << requested);
 }
 
 void BynCatchController::_requestRtlMode(Vehicle* vehicle)
@@ -593,6 +752,9 @@ void BynCatchController::_beginStopTransition(bool rtl, const QString& reason)
     }
 
     const State previousState = _state;
+    BYN_DEBUG_CATCH("stop transition rtl=" << rtl
+        << " previousState=" << stateName().toStdString()
+        << " reason=\"" << reason.toStdString() << "\"");
     const auto now = std::chrono::steady_clock::now();
     _stopKind = rtl ? StopKind::Rtl : StopKind::Hold;
     _stopRequestedAt = now;
@@ -681,6 +843,8 @@ void BynCatchController::_handleStopTick()
     }
 
     if (confirmed) {
+        BYN_DEBUG_CATCH("stop confirmed mode=" << mode.toStdString()
+            << " target=" << targetMode.toStdString());
         _streamTimer.stop();
         _streamingActive = false;
         _cleanup(true);
@@ -708,6 +872,9 @@ void BynCatchController::_streamVelocitySetpoint()
     }
 
     byn::VelocityYawRateSetpoint output{};
+#ifdef ROM_DEBUG
+    double csvBlend = 1.0;
+#endif
     switch (_state) {
     case State::CatchHandoff: {
         if (_adapter && !_offboardConfirmed) {
@@ -734,6 +901,9 @@ void BynCatchController::_streamVelocitySetpoint()
                 std::chrono::steady_clock::now() - _blendStartedAt).count();
             blend = std::clamp(elapsed / kBlendDurationSeconds, 0.0, 1.0);
         }
+#ifdef ROM_DEBUG
+        csvBlend = blend;
+#endif
         output.vx = static_cast<float>((1.0 - blend) * _seedVelocity.vx + blend * target.vx);
         output.vy = static_cast<float>((1.0 - blend) * _seedVelocity.vy + blend * target.vy);
         output.vz = static_cast<float>((1.0 - blend) * _seedVelocity.vz + blend * target.vz);
@@ -741,6 +911,7 @@ void BynCatchController::_streamVelocitySetpoint()
         break;
     }
     case State::HoverLost:
+    case State::Caught:
     case State::Stop:
     case State::OrbitSearch:
     case State::PositionSearch:
@@ -750,12 +921,214 @@ void BynCatchController::_streamVelocitySetpoint()
         break;
     }
 
+#ifdef ROM_DEBUG
+    const auto debugNow = std::chrono::steady_clock::now();
+    if (_debugFreqWindowStart.time_since_epoch().count() == 0 ||
+        debugNow - _debugLastStreamAt > std::chrono::milliseconds(500)) {
+        _debugFreqWindowStart = debugNow;
+        _debugLastStreamAt = debugNow;
+        _debugStreamSends = 0;
+        _debugGuidanceTicks = 0;
+        _debugControlTicks = 0;
+        _debugIntervalSumMs = 0.0;
+        _debugIntervalMinMs = 0.0;
+        _debugIntervalMaxMs = 0.0;
+    }
+    if (_debugStreamSends > 0) {
+        const double dtMs = std::chrono::duration<double, std::milli>(
+            debugNow - _debugLastStreamAt).count();
+        _debugIntervalSumMs += dtMs;
+        _debugIntervalMinMs = (_debugStreamSends == 1)
+            ? dtMs : std::min(_debugIntervalMinMs, dtMs);
+        _debugIntervalMaxMs = std::max(_debugIntervalMaxMs, dtMs);
+    }
+    _debugLastStreamAt = debugNow;
+    ++_debugStreamSends;
+
+    const double windowSec = std::chrono::duration<double>(
+        debugNow - _debugFreqWindowStart).count();
+    if (windowSec >= 1.0) {
+        const double streamHz = static_cast<double>(_debugStreamSends) / windowSec;
+        const double guidanceHz = static_cast<double>(_debugGuidanceTicks) / windowSec;
+        const double controlHz = static_cast<double>(_debugControlTicks) / windowSec;
+        const int intervalCount = _debugStreamSends - 1;
+        const double avgMs = intervalCount > 0
+            ? _debugIntervalSumMs / intervalCount : 0.0;
+        BYN_DEBUG_CATCH("freq stream_hz=" << streamHz
+            << " sends=" << _debugStreamSends
+            << " window_ms=" << windowSec * 1000.0
+            << " avg_ms=" << avgMs
+            << " min_ms=" << (intervalCount > 0 ? _debugIntervalMinMs : 0.0)
+            << " max_ms=" << (intervalCount > 0 ? _debugIntervalMaxMs : 0.0)
+            << " guidance_hz=" << guidanceHz
+            << " control_hz=" << controlHz
+            << " state=" << stateName().toStdString()
+            << " vx=" << output.vx << " vy=" << output.vy
+            << " vz=" << output.vz << " yaw_rate=" << output.yaw_rate);
+        _debugFreqWindowStart = debugNow;
+        _debugStreamSends = 0;
+        _debugGuidanceTicks = 0;
+        _debugControlTicks = 0;
+        _debugIntervalSumMs = 0.0;
+        _debugIntervalMinMs = 0.0;
+        _debugIntervalMaxMs = 0.0;
+    }
+#endif
+
+#ifdef ROM_DEBUG
+    _csvLastSentVx = output.vx;
+    _csvLastSentVy = output.vy;
+    _csvLastSentVz = output.vz;
+    _csvLastSentYawRate = output.yaw_rate;
+    _csvLastBlend = csvBlend;
+#endif
     if (_adapter) {
         _adapter->sendGuidedVelocityYawRate(output.vx, output.vy, output.vz, output.yaw_rate);
     } else {
         vehicle->sendGuidedVelocityYawRate(output.vx, output.vy, output.vz, output.yaw_rate);
     }
+#ifdef ROM_DEBUG
+    if (_state == State::CatchTracking || _state == State::Coast) {
+        _logCsvRow(output.vx, output.vy, output.vz, output.yaw_rate, csvBlend);
+    }
+#endif
 }
+
+#ifdef ROM_DEBUG
+void BynCatchController::_ensureCsvLog()
+{
+    if (_csvWriter) {
+        return;
+    }
+
+    QString dirPath = qEnvironmentVariable("BYN_PNG_CSV_DIR");
+    QDir dir = dirPath.isEmpty() ? QDir::current() : QDir(dirPath);
+    if (!dir.exists() && !dir.mkpath(QStringLiteral("."))) {
+        BYN_DEBUG_FOLLOWER_PNG("csv open failed dir=\"" << dir.absolutePath().toStdString() << "\"");
+        _csvWriter = std::make_unique<byn::CsvWriter>();
+        return;
+    }
+
+    const QString fileName = QStringLiteral("byn_png_%1.csv").arg(
+        QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd_HHmmss_zzz")));
+    _csvPath = dir.absoluteFilePath(fileName);
+    const std::string header =
+        "time_s,frame_seq,state,flight_mode,bbox_found,bbox_lost,"
+        "bbox_x_px,bbox_y_px,bbox_w_px,bbox_h_px,image_w,image_h,"
+        "bbox_w_ratio,bbox_h_ratio,tracker_confidence,"
+        "obs_age_ms,obs_fresh,"
+        "roll_rad,pitch_rad,yaw_rad,vehicle_vx,vehicle_vy,vehicle_vz,"
+        "vehicle_z_m,vehicle_vel_valid,"
+        "ex_px,ey_px,los_v,los_z,desired_v,desired_z,"
+        "png_vx,png_vy,png_vz,png_yaw_rate,"
+        "vz_png_only,vz_pid_correction,vz_latch,"
+        "sent_vx,sent_vy,sent_vz,sent_yaw_rate,blend,"
+        "caught,caught_time_s,fov_guard_scale";
+
+    _csvWriter = std::make_unique<byn::CsvWriter>();
+    const auto result = _csvWriter->ensure_open(_csvPath.toStdString(), header);
+    if (result == byn::CsvWriter::OpenResult::Failed) {
+        BYN_DEBUG_FOLLOWER_PNG("csv open failed path=\"" << _csvPath.toStdString() << "\"");
+        return;
+    }
+    _csvOpen = true;
+    _csvRows = 0;
+    _csvStartTime = std::chrono::steady_clock::now();
+    if (BynCatchStatus* status = BynCatchStatus::instance()) {
+        _csvImageW = status->frameWidth();
+        _csvImageH = status->frameHeight();
+    }
+    BYN_DEBUG_FOLLOWER_PNG("csv open path=\"" << _csvPath.toStdString() << "\"");
+}
+
+void BynCatchController::_logCsvRow(
+    float sentVx, float sentVy, float sentVz, float sentYawRate, double blend)
+{
+    _ensureCsvLog();
+    if (!_csvOpen || !_csvWriter) {
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    byn::GuidanceTelemetry tel{};
+    bool altitudeHoldLatched = false;
+    if (_vision) {
+        tel = _vision->telemetry();
+        altitudeHoldLatched = _vision->altitude_hold_latched();
+    }
+    const double timeSec = std::chrono::duration<double>(now - _csvStartTime).count();
+    const double caughtTimeSec = _caught ? timeSec : -1.0;
+    const double bboxWRatio = _csvImageW > 0
+        ? static_cast<double>(_csvObsW) / static_cast<double>(_csvImageW) : 0.0;
+    const double bboxHRatio = _csvImageH > 0
+        ? static_cast<double>(_csvObsH) / static_cast<double>(_csvImageH) : 0.0;
+    const double obsAgeMs = _csvObsReceivedAt.time_since_epoch().count() != 0
+        ? std::max(0.0, std::chrono::duration<double, std::milli>(
+              now - _csvObsReceivedAt).count())
+        : -1.0;
+    const bool obsFresh = _csvObsFound && !_csvObsLost &&
+        obsAgeMs >= 0.0 && obsAgeMs <= _visionDetectionTimeoutSeconds * 1000.0;
+    byn::FollowerState vehicleState;
+    if (_adapter) {
+        vehicleState = _adapter->state();
+    }
+    const bool vehicleVelValid = vehicleState.horizontal_velocity_valid &&
+        vehicleState.vertical_velocity_valid;
+    Vehicle* vehicle = _vehicle();
+    const std::string flightMode = vehicle ? vehicle->flightMode().toStdString() : std::string();
+
+    std::ostringstream row;
+    row << std::fixed << std::setprecision(4)
+        << timeSec << ','
+        << _csvFrameSequence << ','
+        << stateName().toStdString() << ','
+        << flightMode << ','
+        << (_csvObsFound ? 1 : 0) << ','
+        << (_csvObsLost ? 1 : 0) << ','
+        << _csvObsX << ',' << _csvObsY << ',' << _csvObsW << ',' << _csvObsH << ','
+        << _csvImageW << ',' << _csvImageH << ','
+        << bboxWRatio << ',' << bboxHRatio << ','
+        << _csvConfidence << ','
+        << obsAgeMs << ',' << (obsFresh ? 1 : 0) << ','
+        << vehicleState.roll << ',' << vehicleState.pitch << ',' << vehicleState.yaw << ','
+        << vehicleState.vx << ',' << vehicleState.vy << ',' << vehicleState.vz << ','
+        << vehicleState.z << ',' << (vehicleVelValid ? 1 : 0) << ','
+        << tel.ex << ',' << tel.ey << ','
+        << tel.los_angle_v << ',' << tel.los_angle_z << ','
+        << tel.desired_angle_v << ',' << tel.desired_angle_z << ','
+        << tel.requested_vx << ',' << tel.requested_vy << ','
+        << tel.requested_vz << ',' << tel.yaw_rate << ','
+        << tel.vz_png_only << ',' << tel.vz_pid_correction << ','
+        << (altitudeHoldLatched ? 1 : 0) << ','
+        << sentVx << ',' << sentVy << ',' << sentVz << ',' << sentYawRate << ','
+        << blend << ','
+        << (_caught ? 1 : 0) << ',' << caughtTimeSec << ','
+        << tel.fov_guard_scale;
+
+    _csvWriter->enqueue_row(row.str());
+    ++_csvRows;
+}
+
+void BynCatchController::_stopCsvLog(const char* reason)
+{
+    if (!_csvWriter) {
+        return;
+    }
+    const bool wasOpen = _csvOpen;
+    _csvWriter->close();
+    const bool hadError = _csvWriter->has_error();
+    if (wasOpen) {
+        BYN_DEBUG_FOLLOWER_PNG("csv saved path=\"" << _csvPath.toStdString()
+            << "\" rows=" << _csvRows
+            << " error=" << (hadError ? 1 : 0)
+            << " reason=" << (reason ? reason : ""));
+    }
+    _csvWriter.reset();
+    _csvOpen = false;
+    _csvRows = 0;
+    _csvPath.clear();
+}
+#endif
 
 void BynCatchController::_handleProgress(const QGeoCoordinate& coord)
 {
@@ -922,6 +1295,9 @@ void BynCatchController::_onVehicleMavCommandResult(int /*vehicleId*/, int /*com
         return;
     }
 
+    BYN_DEBUG_CATCH("mav command=" << command << " result=" << result
+        << " state=" << stateName().toStdString());
+
     if (command == kMavCmdDoOrbit) {
         if (result != kMavResultAccepted && !_positionSearch) {
             _beginStopTransition(false, tr("BYN Catch: orbit command rejected (%1), cancelling").arg(result));
@@ -948,9 +1324,22 @@ void BynCatchController::_onVehicleFlightModeChanged(const QString& flightMode)
         return;
     }
 
+    BYN_DEBUG_CATCH("vehicle mode changed=" << flightMode.toStdString()
+        << " state=" << stateName().toStdString());
     Vehicle* vehicle = _vehicle();
     const QString holdMode = vehicle ? vehicle->pauseFlightMode() : QString();
     const bool isHoldMode = !holdMode.isEmpty() && flightMode == holdMode;
+
+    if (_state == State::Caught) {
+        if (!flightMode.isEmpty() && !_isOffboardMode(flightMode)) {
+            BYN_DEBUG_CATCH("caught release confirmed mode=" << flightMode.toStdString());
+            _streamTimer.stop();
+            _streamingActive = false;
+            _cleanup(true);
+            _setStatus(tr("BYN Catch: target caught — manual control"));
+        }
+        return;
+    }
 
     if (_state == State::PositionSearch) {
         // Position search is flown manually; mode changes belong to the operator.
@@ -983,6 +1372,7 @@ void BynCatchController::_onVehicleFlightModeChanged(const QString& flightMode)
 void BynCatchController::_onFailsafeTimeout()
 {
     if (_running && !_rtlSent) {
+        BYN_DEBUG_CATCH("failsafe timeout");
         _finishAndRtl(tr("BYN Catch: failsafe timeout reached, returning home"));
     }
 }
@@ -994,14 +1384,19 @@ void BynCatchController::_onStatusTrackingChanged()
     }
     BynCatchStatus* status = BynCatchStatus::instance();
     if (status->tracking() && (_state == State::OrbitSearch || _state == State::PositionSearch)) {
+        BYN_DEBUG_CATCH("tracking began in search state -> handoff");
         _beginCatchHandoff();
     }
 }
 
 void BynCatchController::_onStatusTrackingObservation(
-    quint64 /*sequence*/, const QVariantMap& box, bool lost, qint64 stampNs)
+    quint64 sequence, const QVariantMap& box, bool lost, qint64 stampNs)
 {
+#ifndef ROM_DEBUG
+    Q_UNUSED(sequence);
+#endif
     if (!_running || _state == State::Stop || _state == State::Idle ||
+        _state == State::Caught ||
         _state == State::OrbitSearch || _state == State::PositionSearch) {
         return;
     }
@@ -1059,6 +1454,38 @@ void BynCatchController::_onStatusTrackingObservation(
         observation.height = std::max(1, static_cast<int>(std::lround(pixelHeight)));
     }
 
+#ifdef ROM_DEBUG
+    _csvFrameSequence = sequence;
+    _csvObsReceivedAt = observation.received_at;
+    _csvObsLost = lost || observation.width < 0;
+    _csvObsFound = !_csvObsLost && observation.width > 0 && observation.height > 0;
+    if (_csvObsFound) {
+        _csvObsX = observation.x;
+        _csvObsY = observation.y;
+        _csvObsW = observation.width;
+        _csvObsH = observation.height;
+        _csvConfidence = box.value(QStringLiteral("confidence")).toDouble();
+    } else {
+        _csvObsX = 0;
+        _csvObsY = 0;
+        _csvObsW = 0;
+        _csvObsH = 0;
+        _csvConfidence = 0.0;
+    }
+    if (box.contains(QStringLiteral("imageWidth"))) {
+        _csvImageW = box.value(QStringLiteral("imageWidth")).toInt();
+    }
+    if (box.contains(QStringLiteral("imageHeight"))) {
+        _csvImageH = box.value(QStringLiteral("imageHeight")).toInt();
+    }
+    if (_csvImageW <= 0 || _csvImageH <= 0) {
+        if (BynCatchStatus* status = BynCatchStatus::instance()) {
+            _csvImageW = status->frameWidth();
+            _csvImageH = status->frameHeight();
+        }
+    }
+#endif
+
     std::lock_guard<std::mutex> lock(_mailboxMutex);
     _mailbox = observation;
 }
@@ -1080,6 +1507,9 @@ void BynCatchController::_onControlTick()
     if (!_running) {
         return;
     }
+#ifdef ROM_DEBUG
+    ++_debugControlTicks;
+#endif
 
     switch (_state) {
     case State::CatchHandoff:
@@ -1089,7 +1519,8 @@ void BynCatchController::_onControlTick()
     case State::Coast:
         _handleTrackingTick();
         break;
-    case State::HoverLost: {
+    case State::HoverLost:
+    case State::Caught: {
         std::lock_guard<std::mutex> lock(_mailboxMutex);
         _mailbox.reset();
         break;
@@ -1112,6 +1543,9 @@ void BynCatchController::_onGuidanceTick()
     if (_state != State::CatchTracking && _state != State::Coast) {
         return;
     }
+#ifdef ROM_DEBUG
+    ++_debugGuidanceTicks;
+#endif
     _consumeObservation();
     _vision->guidance_tick();
 }
@@ -1119,4 +1553,44 @@ void BynCatchController::_onGuidanceTick()
 void BynCatchController::_onStreamTick()
 {
     _streamVelocitySetpoint();
+}
+
+void BynCatchController::_onCapturePoll()
+{
+    if (!_running || _caught || _captureFilePath.isEmpty()) {
+        return;
+    }
+
+    const QFileInfo info(_captureFilePath);
+    if (!info.exists() || !info.isFile()) {
+        return;
+    }
+    const qint64 mtimeMs = info.lastModified().toMSecsSinceEpoch();
+    const qint64 size = info.size();
+    if (mtimeMs == _captureFileLastMtimeMs && size == _captureFileLastSize) {
+        return;
+    }
+    _captureFileLastMtimeMs = mtimeMs;
+    _captureFileLastSize = size;
+
+    QFile file(_captureFilePath);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return;
+    }
+    const QByteArray payload = file.readAll();
+    file.close();
+
+    QJsonParseError parseError{};
+    const QJsonDocument document = QJsonDocument::fromJson(payload, &parseError);
+    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
+        BYN_DEBUG_CATCH("capture file parse error=\"" << parseError.errorString().toStdString() << "\"");
+        return;
+    }
+    const QJsonObject object = document.object();
+    if (!object.value(QStringLiteral("caught")).toBool(false)) {
+        return;
+    }
+    const QString bodyName = object.value(QStringLiteral("body")).toString();
+    const double simTimeSec = object.value(QStringLiteral("time_s")).toDouble(-1.0);
+    _handleCaught(bodyName, simTimeSec);
 }

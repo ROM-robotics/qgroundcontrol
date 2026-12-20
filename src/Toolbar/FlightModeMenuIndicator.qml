@@ -46,12 +46,14 @@ RowLayout {
     }
 
     QGCLabel {
-        text: bynCatch.running
-                  ? (bynCatch.positionSearch
-                     ? qsTr("BYN Catch (Position)")
-                     : qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns))
-                  : ""
-        visible: bynCatch.running
+        text: bynCatch.caught
+                  ? qsTr("BYN Catch CAUGHT")
+                  : (bynCatch.running
+                     ? (bynCatch.positionSearch
+                        ? qsTr("BYN Catch (Position)")
+                        : qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns))
+                     : "")
+        visible: bynCatch.running || bynCatch.caught
         font.pointSize: ScreenTools.smallFontPointSize
         Layout.alignment: Qt.AlignVCenter
     }

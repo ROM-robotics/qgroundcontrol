@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 
@@ -62,14 +63,94 @@ static_assert(sizeof(SlotHeader) == 64, "SlotHeader wire size changed");
 static_assert(sizeof(Header) == 256, "Header wire size changed");
 static_assert(offsetof(Header, frameSlots) == 64, "Header slots offset changed");
 static_assert(kHeaderSize >= sizeof(Header), "header area too small");
+
+// Optional overlay extension inside the 4096-byte header area. Keep identical
+// to meta_vr_qgcs/src/video/SharedMemoryLayout.hh.
+inline constexpr uint64_t kOverlayOffset = 512u;
+inline constexpr uint32_t kOverlayMagic = 0x594C564Fu;  // OVLY
+inline constexpr uint32_t kOverlayVersion = 1u;
+inline constexpr uint32_t kMaxDetections = 64u;
+inline constexpr uint32_t kOverlayFlagRunning = 1u << 0;
+inline constexpr uint32_t kOverlayFlagTracking = 1u << 1;
+inline constexpr uint32_t kOverlayFlagTrackingLost = 1u << 2;
+inline constexpr uint32_t kOverlayFlagCaught = 1u << 3;
+
+struct Box
+{
+    float x;
+    float y;
+    float width;
+    float height;
+    float confidence;
+    int32_t classId;
+};
+
+struct OverlayHeader
+{
+    uint32_t magic;
+    uint32_t version;
+    uint64_t sequence;
+    uint64_t frameSequence;
+    uint32_t imageWidth;
+    uint32_t imageHeight;
+    uint32_t flags;
+    uint32_t detectionCount;
+    Box trackedBox;
+    Box detections[kMaxDetections];
+};
+
+inline constexpr uint64_t kTriggerOffset = 3072u;
+inline constexpr uint32_t kTriggerMagic = 0x54524756u;  // TRGV
+
+struct TriggerRequest
+{
+    uint64_t sequence;
+    uint64_t requestId;
+    uint64_t frameSequence;
+    uint32_t magic;
+    uint32_t reserved0;
+    Box box;
+};
+
+static_assert(sizeof(Box) == 24, "Box wire size changed");
+static_assert(sizeof(OverlayHeader) == 1600, "OverlayHeader wire size changed");
+static_assert(sizeof(TriggerRequest) == 56, "TriggerRequest wire size changed");
+static_assert(kOverlayOffset + sizeof(OverlayHeader) <= kTriggerOffset,
+              "overlay header overlaps trigger mailbox");
+static_assert(kTriggerOffset + sizeof(TriggerRequest) <= kHeaderSize,
+              "trigger mailbox exceeds shared-memory header area");
+
+inline OverlayHeader* overlayAt(void* headerArea)
+{
+    return reinterpret_cast<OverlayHeader*>(
+        static_cast<uint8_t*>(headerArea) + kOverlayOffset);
+}
+
+inline const OverlayHeader* overlayAt(const void* headerArea)
+{
+    return reinterpret_cast<const OverlayHeader*>(
+        static_cast<const uint8_t*>(headerArea) + kOverlayOffset);
+}
+
+inline TriggerRequest* triggerAt(void* headerArea)
+{
+    return reinterpret_cast<TriggerRequest*>(
+        static_cast<uint8_t*>(headerArea) + kTriggerOffset);
+}
+
+inline const TriggerRequest* triggerAt(const void* headerArea)
+{
+    return reinterpret_cast<const TriggerRequest*>(
+        static_cast<const uint8_t*>(headerArea) + kTriggerOffset);
+}
 }
 
 /// \brief Mirrors the active QGC Video View into a shared-memory ring buffer.
 ///
 /// QML video outputs register their QVideoSink; the most recently registered
 /// active sink is published whenever VR is running in "QGC Video View" mode.
-/// Frame conversion/copy runs on a worker thread so the GUI thread is not
-/// blocked by large video frames.
+/// CPU pixel conversion runs on the GUI thread so the QVideoFrame is released
+/// immediately; image transforms and shared-memory copies run on a worker.
 class VRVideoBridge : public QObject
 {
     Q_OBJECT
@@ -78,10 +159,49 @@ public:
     explicit VRVideoBridge(QObject* parent = nullptr);
     ~VRVideoBridge() override;
 
+    struct OverlayBox
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+        float confidence = 0.0f;
+        qint32 classId = -1;
+    };
+
+    struct VisionOverlay
+    {
+        bool running = false;
+        bool tracking = false;
+        bool trackingLost = false;
+        bool caught = false;
+        quint64 frameSequence = 0;
+        int imageWidth = 0;
+        int imageHeight = 0;
+        QVector<OverlayBox> detections;
+        bool hasTrackedBox = false;
+        OverlayBox trackedBox;
+    };
+
+    struct SelectionRequest
+    {
+        quint64 requestId = 0;
+        quint64 frameSequence = 0;
+        float x = 0.0f;
+        float y = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+    };
+
     bool start(const QString& shmPath, QString* error = nullptr);
     void stop();
     bool isPublishing() const { return _publishing; }
     QString shmPath() const { return _shmPath; }
+
+    // Publishes QGC's current BYN detection/tracker state for the VR overlay.
+    void publishVisionOverlay(const VisionOverlay& overlay);
+    // Consumes a new box-trigger request written by the VR companion.
+    bool takeSelectionRequest(SelectionRequest* request);
 
     void setVideoSink(QObject* videoSink, QObject* owner);
     void releaseVideoSink(QObject* owner);
@@ -118,8 +238,11 @@ private:
 
     bool _publishing = false;
     bool _frameInFlight = false;
-    bool _hasPending = false;
-    QVideoFrame _pendingFrame;
     quint64 _nextFrameId = 0;
     quint64 _inFlightId = 0;
+
+    std::atomic<int> _lastRotation{0};
+    std::atomic<bool> _lastMirrored{false};
+    uint64_t _overlaySequence = 0;
+    quint64 _lastSelectionRequestId = 0;
 };

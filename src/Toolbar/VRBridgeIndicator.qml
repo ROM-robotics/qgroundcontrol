@@ -6,6 +6,7 @@ import QGroundControl.Controls
 Item {
     id:                     control
     objectName:             "toolbar_vrBridgeIndicator"
+    visible:                VRBridgeController.available
     width:                  vrRow.implicitWidth
     height:                 parent ? parent.height : ScreenTools.toolbarHeight
 

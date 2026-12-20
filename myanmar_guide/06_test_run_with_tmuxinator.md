@@ -1,8 +1,8 @@
-# Tmuxinator ဖြင့် build QGroundControl run ရန်
+# $\color{#00c853}{\text{Tmuxinator ဖြင့် build QGroundControl run ရန်}}$
 
 Repository root မှ build ထဲရှိ QGroundControl executable/AppImage ကို tmux session အတွင်း run ပါမည်။
 
-## ၁။ Prerequisites
+## $\color{red}{\text{၁။ Prerequisites}}$
 
 - `tmux`
 - `tmuxinator`
@@ -16,7 +16,7 @@ sudo apt-get install -y tmux
 gem install tmuxinator
 ```
 
-## ၂။ QGC build
+## $\color{red}{\text{၂။ QGC build}}$
 
 Release build ကို Ubuntu 22 Docker နဲ့ build ပြီးထားပါ။
 
@@ -27,7 +27,7 @@ cd ~/Desktop/Git/qgroundcontrol
 
 Manual FUSE run ကိုလည်း လိုအပ်ပါက [Ubuntu build guide](/home/mr_robot/Desktop/Git/qgroundcontrol/myanmar_guide/01_ubuntu_build.md) ကို ကြည့်ပါ။
 
-## ၃။ Tmuxinator ဖြင့် run
+## $\color{red}{\text{၃။ Tmuxinator ဖြင့် run}}$
 
 **မဖြစ်မနေ repository root မှ** run ပါ။
 
@@ -45,7 +45,7 @@ Tmuxinator project file က အောက်ပါ build artifact ကို prece
 Docker-built `build/Release/QGroundControl` သည် host Qt runtime မရှိပါက `libQt6... not found`/exit 127 ဖြစ်နိုင်သည်။
 ဒါကြောင့် Tmuxinator config က bundled runtime ပါသော AppImage ကို ပထမဆုံး run မည်။
 
-## ၄။ Tmux session ကို ချိတ်ခြင်း
+## $\color{red}{\text{၄။ Tmux session ကို ချိတ်ခြင်း}}$
 
 Tmuxinator run ပြီးနောက် session နာမည်က `qgc-v5-1-5` ဖြစ်သည်။
 
@@ -67,7 +67,7 @@ Tmux session ကို ပိတ်လိုလျှင်:
 tmux kill-session -t qgc-v5-1-5
 ```
 
-## ၅။ အမှားရှိလျှင်
+## $\color{red}{\text{၅။ အမှားရှိလျှင်}}$
 
 Artifact မတွေ့လျှင်:
 

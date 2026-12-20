@@ -570,13 +570,10 @@ void PX4FirmwarePlugin::enterGuidedVelocityControl(Vehicle* vehicle) const
     if (!vehicle) {
         return;
     }
-    const uint32_t role = static_cast<uint32_t>(PX4CustomMode::OFFBOARD);
-    vehicle->sendMavCommand(
-        vehicle->defaultComponentId(),
-        MAV_CMD_DO_SET_MODE,
-        false,
-        static_cast<float>(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
-        static_cast<float>(role));
+    // PX4 handles MAVLink SET_MODE (not MAV_CMD_DO_SET_MODE) with the
+    // combined 32-bit custom_mode value. Vehicle::setFlightMode chooses the
+    // correct message for PX4 and encodes main_mode/sub_mode properly.
+    vehicle->setFlightMode(_modeEnumToString.value(PX4CustomMode::OFFBOARD));
 }
 
 bool PX4FirmwarePlugin::isGuidedVelocityControlActive(const Vehicle* vehicle) const
@@ -637,13 +634,7 @@ void PX4FirmwarePlugin::leaveGuidedVelocityControl(Vehicle* vehicle) const
     if (!vehicle) {
         return;
     }
-    const uint32_t hold = static_cast<uint32_t>(PX4CustomMode::AUTO_LOITER);
-    vehicle->sendMavCommand(
-        vehicle->defaultComponentId(),
-        MAV_CMD_DO_SET_MODE,
-        false,
-        static_cast<float>(MAV_MODE_FLAG_CUSTOM_MODE_ENABLED),
-        static_cast<float>(hold));
+    vehicle->setFlightMode(pauseFlightMode());
 }
 
 void PX4FirmwarePlugin::startTakeoff(Vehicle* vehicle) const

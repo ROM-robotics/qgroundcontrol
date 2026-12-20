@@ -66,9 +66,11 @@ The dialog has a **Video source** selector:
    3. QGC's Video Settings RTSP URL when both fields are empty.
 
 Active QML video outputs register their sinks through `VRVideoSinkBinding`
-(main stream loader and UVC; thermal overlay is not mirrored). Frame conversion
-and shared-memory writes run on a worker thread while only the newest pending
-frame is kept, so slow consumers drop frames rather than delaying the GUI.
+(main stream loader and UVC; thermal overlay is not mirrored). CPU pixel
+conversion runs on the GUI thread so each `QVideoFrame` is released immediately
+(avoiding Qt's RHI `toImage()` path); orientation normalization and
+shared-memory writes run on a worker thread while only the newest pending frame
+is kept, so slow consumers drop frames rather than delaying the GUI.
 
 Shared-memory layout (version 1, both sides must match):
 
@@ -82,6 +84,14 @@ Shared-memory layout (version 1, both sides must match):
   `video.height` swapchain size and reports `video_state: "live WxH (QGC)"`.
   The status is read directly from the shared-memory header, so it shows live
   even while OpenXR initialization is waiting for the WiVRn headset connection.
+- **Bounding boxes and VR trigger**: while BYN Catch runs, the bridge publishes
+  `BynCatchStatus` detections, tracked box, frame sequence and flags into the
+  optional overlay header extension (offset 512, inside the 4096-byte header).
+  The VR companion composites the boxes/aim pointer onto the video and writes
+  controller-trigger selections into the trigger mailbox (offset 3072). The
+  controller polls that mailbox every 20 ms and feeds the selected box/sequence
+  into `BynCatchStatus.beginTracking()`, with the same edge-margin rejection as
+  the QML overlay.
 
 ## Settings and environment
 
@@ -110,13 +120,17 @@ parent, local source/submodule builds, then the compile-time
 - `VRBridgeController.h/.cc` — QML singleton, QProcess/QLocalSocket controller,
   QSettings persistence, MAVLink forwarding resolution, video source mode,
   WiVRn auto-start and AppImage launch environment.
-- `VRVideoBridge.h/.cc` — active QVideoSink selection, worker-thread frame
-  conversion/orientation normalization, and shared-memory ring writer.
+- `VideoFrameCpuConvert.h` — direct CPU plane conversion (YUYV/UYVY/YUV420P/
+  NV12/RGB) to BGR888 without `QVideoFrame::toImage()`.
+- `VRVideoBridge.h/.cc` — active QVideoSink selection, worker-thread
+  orientation normalization, and shared-memory ring writer.
 - `src/Toolbar/VRVideoSinkBinding.qml` — registers an active VideoOutput sink
-  with `VRBridgeController`.
+  with `VRBridgeController` (and the BYN detector sink).
 - `src/Toolbar/VRBridgeIndicator.qml` — toolbar status dot/label and dialog opener.
 - `src/Toolbar/VRBridgeDialog.qml` — start/stop/recenter controls, Video source
   selector, WiVRn auto-start checkbox, and status UI.
-- `src/Toolbar/CMakeLists.txt` — discovers `myanmar_developer/meta_vr_qgcs/dist/
+- `src/Toolbar/CMakeLists.txt` — `QGC_ENABLE_VR` option (default `ON`;
+  `-DQGC_ENABLE_VR=OFF` builds without the VR video bridge, toolbar UI, and
+  companion bundle), discovers `myanmar_developer/meta_vr_qgcs/dist/
   meta-vr-qgcs-*.AppImage`, copies it into `${CMAKE_BINARY_DIR}/meta-vr-qgcs.AppImage`,
   and installs it as `usr/bin/meta-vr-qgcs.AppImage`.
