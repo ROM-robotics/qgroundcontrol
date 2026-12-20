@@ -1,3 +1,22 @@
+# Debug-only colored ROM logs for detector/LightTracker/BYN Catch.
+# Set OFF (or remove) for release builds.
+option(QGC_ROM_DEBUG "Enable ROM_DEBUG colored logs for BYN Catch/detector/LightTracker" ON)
+
+# Enable the Meta VR bridge, VR UI, and bundled meta-vr-qgcs companion.
+# Configure with -DQGC_ENABLE_VR=OFF to build QGC without VR.
+option(QGC_ENABLE_VR "Enable Meta VR bridge, VR toolbar UI, and bundled VR companion" ON)
+
+set(_qgc_vr_sources
+    ${CMAKE_SOURCE_DIR}/src/VRBridge/VRBridgeController.h
+    ${CMAKE_SOURCE_DIR}/src/VRBridge/VRBridgeController.cc
+)
+if(QGC_ENABLE_VR)
+    list(APPEND _qgc_vr_sources
+        ${CMAKE_SOURCE_DIR}/src/VRBridge/VRVideoBridge.h
+        ${CMAKE_SOURCE_DIR}/src/VRBridge/VRVideoBridge.cc
+    )
+endif()
+
 qt_add_library(ToolbarModule STATIC)
 
 qt_add_qml_module(ToolbarModule
@@ -36,6 +55,9 @@ qt_add_qml_module(ToolbarModule
         TelemetryRSSIIndicator.qml
         VehicleGPSIndicator.qml
         VehicleMessageList.qml
+        VRBridgeDialog.qml
+        VRBridgeIndicator.qml
+        VRVideoSinkBinding.qml
     SOURCES
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.h
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynCatchController.cc
@@ -45,6 +67,7 @@ qt_add_qml_module(ToolbarModule
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynDroneDetector.cc
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynVehicleAdapter.h
         ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch/BynVehicleAdapter.cc
+        ${_qgc_vr_sources}
     NO_PLUGIN
 )
 
@@ -64,6 +87,8 @@ add_subdirectory(
 
 target_include_directories(ToolbarModule PRIVATE
     ${CMAKE_SOURCE_DIR}/myanmar_developer/byn_catch
+    ${CMAKE_SOURCE_DIR}/src/VRBridge
+    ${CMAKE_SOURCE_DIR}/src/Settings
     ${OpenCV_INCLUDE_DIRS}
     ${CMAKE_SOURCE_DIR}/src
     ${CMAKE_SOURCE_DIR}/src/Camera
@@ -81,10 +106,66 @@ target_include_directories(ToolbarModule PRIVATE
     ${CMAKE_BINARY_DIR}/_deps/mavlink-build/include/mavlink/${QGC_MAVLINK_DIALECT}
 )
 
+set(_qgc_vr_compile_definitions)
+if(QGC_ENABLE_VR)
+    set(QGC_META_VR_QGCS_SUBMODULE_DIR "${CMAKE_SOURCE_DIR}/myanmar_developer/meta_vr_qgcs")
+    set(QGC_META_VR_QGCS_APPIMAGE_SOURCE "")
+    if(EXISTS "${QGC_META_VR_QGCS_SUBMODULE_DIR}/dist")
+        file(GLOB _qgc_meta_vr_appimages "${QGC_META_VR_QGCS_SUBMODULE_DIR}/dist/meta-vr-qgcs-*.AppImage")
+        if(_qgc_meta_vr_appimages)
+            list(SORT _qgc_meta_vr_appimages)
+            list(GET _qgc_meta_vr_appimages -1 QGC_META_VR_QGCS_APPIMAGE_SOURCE)
+        endif()
+    endif()
+    if(QGC_META_VR_QGCS_APPIMAGE_SOURCE)
+        set(QGC_META_VR_QGCS_DEFAULT_BIN_VALUE "${QGC_META_VR_QGCS_APPIMAGE_SOURCE}")
+    else()
+        set(QGC_META_VR_QGCS_DEFAULT_BIN_VALUE "${QGC_META_VR_QGCS_SUBMODULE_DIR}/build/meta-vr-qgcs")
+    endif()
+    list(APPEND _qgc_vr_compile_definitions
+        QGC_ENABLE_VR
+        QGC_META_VR_QGCS_DEFAULT_BIN="${QGC_META_VR_QGCS_DEFAULT_BIN_VALUE}"
+        QGC_META_VR_QGCS_DEFAULT_PROFILE="${QGC_META_VR_QGCS_SUBMODULE_DIR}/profiles/app.yaml"
+    )
+endif()
+
 target_compile_definitions(ToolbarModule PRIVATE
-    BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH="${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+    BYN_DRONE_DETECTOR_DEFAULT_MODEL_PATH="${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"
     BYN_DRONE_DETECTOR_DEFAULT_LIGHTTRACK_DIR="${CMAKE_BINARY_DIR}/byn_drone_detector/model/light_track"
+    ${_qgc_vr_compile_definitions}
 )
+
+if(QGC_ROM_DEBUG)
+    target_compile_definitions(ToolbarModule PRIVATE ROM_DEBUG)
+    if(TARGET byn_drone_detector)
+        target_compile_definitions(byn_drone_detector PRIVATE ROM_DEBUG)
+    endif()
+    if(TARGET byn_drone_follower)
+        target_compile_definitions(byn_drone_follower PRIVATE ROM_DEBUG)
+    endif()
+endif()
+
+if(QGC_ENABLE_VR AND LINUX AND QGC_META_VR_QGCS_APPIMAGE_SOURCE)
+    set(QGC_META_VR_QGCS_BUNDLED_APPIMAGE "${CMAKE_BINARY_DIR}/meta-vr-qgcs.AppImage")
+    add_custom_command(
+        OUTPUT "${QGC_META_VR_QGCS_BUNDLED_APPIMAGE}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${QGC_META_VR_QGCS_APPIMAGE_SOURCE}"
+            "${QGC_META_VR_QGCS_BUNDLED_APPIMAGE}"
+        COMMAND chmod 0755 "${QGC_META_VR_QGCS_BUNDLED_APPIMAGE}"
+        DEPENDS "${QGC_META_VR_QGCS_APPIMAGE_SOURCE}"
+        COMMENT "Copying meta-vr-qgcs AppImage from submodule"
+        VERBATIM
+    )
+    add_custom_target(QGCMetaVrQgcAppImage ALL
+        DEPENDS "${QGC_META_VR_QGCS_BUNDLED_APPIMAGE}"
+    )
+    add_dependencies(${CMAKE_PROJECT_NAME} QGCMetaVrQgcAppImage)
+    install(PROGRAMS "${QGC_META_VR_QGCS_APPIMAGE_SOURCE}"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/meta_vr_qgcs"
+        RENAME "meta-vr-qgcs.AppImage"
+    )
+endif()
 
 if(UNIX AND NOT APPLE)
     set(BYN_DETECTOR_RUNTIME_DIR "${CMAKE_BINARY_DIR}/byn_drone_detector")
@@ -104,8 +185,17 @@ if(UNIX AND NOT APPLE)
         DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/lib"
     )
     file(COPY
-        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"
         DESTINATION "${BYN_DETECTOR_RUNTIME_DIR}/model/yolov5"
+    )
+    install(FILES
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/byn_drone_detector/model/yolov5"
+    )
+    install(FILES
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/light_track/lighttrack_init.onnx"
+        "${CMAKE_SOURCE_DIR}/myanmar_developer/byn_drone_detector/model/light_track/lighttrack_update.onnx"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/byn_drone_detector/model/light_track"
     )
     if(TARGET ${CMAKE_PROJECT_NAME})
         set_property(TARGET ${CMAKE_PROJECT_NAME} APPEND PROPERTY
@@ -116,6 +206,7 @@ endif()
 
 target_link_libraries(ToolbarModule PRIVATE
     Qt6::Multimedia
+    Qt6::Network
     Qt6::Positioning
     byn_drone_detector
     byn_drone_follower

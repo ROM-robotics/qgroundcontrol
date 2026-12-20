@@ -11,4 +11,9 @@ VideoOutput {
     BynDroneDetectionsOverlay {
         videoOutput: videoOutput
     }
+
+    VRVideoSinkBinding {
+        sourceVideoOutput: videoOutput
+        active:            true
+    }
 }

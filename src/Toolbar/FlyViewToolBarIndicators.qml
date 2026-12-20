@@ -42,5 +42,10 @@ Item {
                 visible:            item.showIndicator
             }
         }
+
+        VRBridgeIndicator {
+            anchors.top:        parent.top
+            anchors.bottom:     parent.bottom
+        }
     }
 }

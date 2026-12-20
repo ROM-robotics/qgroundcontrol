@@ -15,6 +15,8 @@
 
 #include <opencv2/core.hpp>
 
+#include "VideoFrameCpuConvert.h"
+#include "byn_drone_detector/debug_log.hpp"
 #include "byn_drone_detector/drone_detector.h"
 #include "byn_drone_detector/light_tracker.h"
 
@@ -36,12 +38,13 @@ QString resolveModelPath()
 
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
-        appDir + QStringLiteral("/byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        appDir + QStringLiteral("/../byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        appDir + QStringLiteral("/model/yolov5/drone_v1200.onnx"),
-        QDir::currentPath() + QStringLiteral("/byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        QDir::currentPath() + QStringLiteral("/myanmar_developer/byn_drone_detector/model/yolov5/drone_v1200.onnx"),
-        QDir::currentPath() + QStringLiteral("/model/yolov5/drone_v1200.onnx")
+        QDir::cleanPath(appDir + QStringLiteral("/../share/byn_drone_detector/model/yolov5/mujoco_drone.onnx")),
+        appDir + QStringLiteral("/byn_drone_detector/model/yolov5/mujoco_drone.onnx"),
+        appDir + QStringLiteral("/../byn_drone_detector/model/yolov5/mujoco_drone.onnx"),
+        appDir + QStringLiteral("/model/yolov5/mujoco_drone.onnx"),
+        QDir::currentPath() + QStringLiteral("/byn_drone_detector/model/yolov5/mujoco_drone.onnx"),
+        QDir::currentPath() + QStringLiteral("/myanmar_developer/byn_drone_detector/model/yolov5/mujoco_drone.onnx"),
+        QDir::currentPath() + QStringLiteral("/model/yolov5/mujoco_drone.onnx")
     };
     for (const QString& candidate : candidates) {
         if (QFileInfo::exists(candidate)) {
@@ -77,6 +80,7 @@ QString resolveLightTrackerDir()
 
     const QString appDir = QCoreApplication::applicationDirPath();
     const QStringList candidates = {
+        QDir::cleanPath(appDir + QStringLiteral("/../share/byn_drone_detector/model/light_track")),
         QDir::cleanPath(appDir + QStringLiteral("/../byn_drone_detector/model/light_track")),
         QDir::cleanPath(appDir + QStringLiteral("/byn_drone_detector/model/light_track")),
         QDir::currentPath() + QStringLiteral("/byn_drone_detector/model/light_track"),
@@ -104,6 +108,15 @@ BynDroneDetectorWorker::BynDroneDetectorWorker(QObject* parent)
 }
 
 BynDroneDetectorWorker::~BynDroneDetectorWorker() = default;
+
+void BynDroneDetectorWorker::_resetTrackValidation()
+{
+    _hasLastTrackedBox = false;
+    _lastTrackedCenterX = 0.0;
+    _lastTrackedCenterY = 0.0;
+    _lastTrackedWidth = 0;
+    _lastTrackedHeight = 0;
+}
 
 void BynDroneDetectorWorker::_rememberFrame(quint64 sequence, const QImage& image)
 {
@@ -133,6 +146,7 @@ bool BynDroneDetectorWorker::_ensureDetector()
     }
 
     const QString modelPath = resolveModelPath();
+    BYN_DEBUG_DETECTOR("model path=" << modelPath.toStdString());
     if (modelPath.isEmpty()) {
         qWarning() << "BynDroneDetector: detector model file not found";
         _initFailed = true;
@@ -142,18 +156,24 @@ bool BynDroneDetectorWorker::_ensureDetector()
     try {
         byn_drone_detector::DroneDetectorConfig config;
         config.model_path = modelPath.toStdString();
-        config.conf_threshold = 0.4f;
+        config.conf_threshold = 0.8f;
         config.iou_threshold = 0.45f;
         config.input_width = 640;
         config.input_height = 640;
 
         _detector = std::make_unique<byn_drone_detector::DroneDetector>(config);
-        qInfo() << "BynDroneDetector: loaded detector model" << modelPath;
+        BYN_DEBUG_DETECTOR("model loaded path=" << modelPath.toStdString()
+            << " conf_threshold=" << config.conf_threshold
+            << " iou_threshold=" << config.iou_threshold
+            << " input=" << config.input_width << "x" << config.input_height);
     } catch (const std::exception& error) {
+        BYN_DEBUG_DETECTOR("model load failed path=" << modelPath.toStdString()
+            << " error=" << error.what());
         qWarning() << "BynDroneDetector: failed to load detector model" << modelPath << error.what();
         _initFailed = true;
         return false;
     } catch (...) {
+        BYN_DEBUG_DETECTOR("model load failed path=" << modelPath.toStdString());
         qWarning() << "BynDroneDetector: failed to load detector model" << modelPath;
         _initFailed = true;
         return false;
@@ -172,6 +192,7 @@ bool BynDroneDetectorWorker::_ensureTracker()
     }
 
     const QString modelDir = resolveLightTrackerDir();
+    BYN_DEBUG_LIGHT_TRACKER("model dir=" << modelDir.toStdString());
     if (modelDir.isEmpty()) {
         qWarning() << "BynDroneDetector: LightTracker model files not found";
         _trackerFailed = true;
@@ -183,12 +204,15 @@ bool BynDroneDetectorWorker::_ensureTracker()
         const QString updateBase = modelDir + QStringLiteral("/lighttrack_update");
         _tracker = std::make_unique<byn_drone_detector::LightTracker>(
             initBase.toStdString(), updateBase.toStdString());
-        qInfo() << "BynDroneDetector: loaded LightTracker models" << modelDir;
+        BYN_DEBUG_LIGHT_TRACKER("models loaded dir=" << modelDir.toStdString());
     } catch (const std::exception& error) {
+        BYN_DEBUG_LIGHT_TRACKER("model load failed dir=" << modelDir.toStdString()
+            << " error=" << error.what());
         qWarning() << "BynDroneDetector: failed to load LightTracker models" << modelDir << error.what();
         _trackerFailed = true;
         return false;
     } catch (...) {
+        BYN_DEBUG_LIGHT_TRACKER("model load failed dir=" << modelDir.toStdString());
         qWarning() << "BynDroneDetector: failed to load LightTracker models" << modelDir;
         _trackerFailed = true;
         return false;
@@ -231,13 +255,25 @@ QVariantMap BynDroneDetectorWorker::_trackedBoxMap(
 
 void BynDroneDetectorWorker::processFrame(quint64 sequence, const QImage& image)
 {
+    _processImage(sequence, image);
+}
+
+void BynDroneDetectorWorker::_processImage(quint64 sequence, const QImage& image)
+{
     if (!image.isNull()) {
         _rememberFrame(sequence, image);
     }
 
     const auto finishFrame = [this, sequence]() { emit frameDone(sequence); };
+#ifdef ROM_DEBUG
+    static int debugFrameCount = 0;
+    const bool debugFrameLog = (debugFrameCount < 5 || debugFrameCount % 25 == 0);
+    ++debugFrameCount;
+#endif
+
     const QImage bgrImage = image.convertToFormat(QImage::Format_BGR888);
     if (bgrImage.isNull()) {
+        BYN_DEBUG_DETECTOR("image conversion failed frame=" << sequence);
         if (_tracking) {
             emit trackingUpdated(sequence, QVariantMap(), true, steadyNowNs());
         } else {
@@ -263,12 +299,84 @@ void BynDroneDetectorWorker::processFrame(quint64 sequence, const QImage& image)
             const cv::Point pos = _tracker->target_pos();
             const cv::Point2f size = _tracker->target_size();
             const float score = _tracker->score();
-            const bool lost = _tracker->lost() || !std::isfinite(score) || score <= 0.0f;
+            const bool rawLost = _tracker->lost() || !std::isfinite(score) || score <= 0.0f;
 
             const int w = std::max(1, static_cast<int>(std::lround(size.x)));
             const int h = std::max(1, static_cast<int>(std::lround(size.y)));
             const int x = static_cast<int>(std::lround(pos.x - w / 2.0));
             const int y = static_cast<int>(std::lround(pos.y - h / 2.0));
+
+            bool lost = rawLost;
+            [[maybe_unused]] const char* rejectReason = nullptr;
+            if (!lost) {
+                const int width = image.width();
+                const int height = image.height();
+                const bool largeBox = w >= width * 0.15 || h >= height * 0.15;
+                const int previousW = _hasLastTrackedBox ? _lastTrackedWidth : 0;
+                const int previousH = _hasLastTrackedBox ? _lastTrackedHeight : 0;
+                const int maxBoxDim = std::max({w, h, previousW, previousH});
+                // Keep a small border margin to reject drift at the frame edge,
+                // but allow large close targets that are still mostly visible.
+                const int marginX = std::max(2, static_cast<int>(std::lround(width * 0.01)));
+                const int marginY = std::max(2, static_cast<int>(std::lround(height * 0.01)));
+                const int overflowX = largeBox
+                    ? std::max(4, static_cast<int>(std::lround(w * 0.15))) : marginX;
+                const int overflowY = largeBox
+                    ? std::max(4, static_cast<int>(std::lround(h * 0.15))) : marginY;
+                const bool centerInside =
+                    pos.x >= 0 && pos.x <= width && pos.y >= 0 && pos.y <= height;
+                if (!centerInside || x < -overflowX || y < -overflowY ||
+                    x + w > width + overflowX || y + h > height + overflowY) {
+                    lost = true;
+                    rejectReason = "out_of_bounds";
+                } else if (!largeBox &&
+                           (x <= marginX || y <= marginY ||
+                            x + w >= width - marginX || y + h >= height - marginY)) {
+                    lost = true;
+                    rejectReason = "near_edge";
+                } else if (_hasLastTrackedBox) {
+                    const double centerJump = std::hypot(
+                        pos.x - _lastTrackedCenterX, pos.y - _lastTrackedCenterY);
+                    // Close/large targets move across the image quickly, so
+                    // scale the allowed center jump with the box size instead
+                    // of rejecting a valid close target with a fixed 72 px.
+                    const double maxCenterJump = largeBox
+                        ? std::max(70.0, static_cast<double>(maxBoxDim))
+                        : std::max(70.0, 0.10 * static_cast<double>(std::max(width, height)));
+                    if (centerJump > maxCenterJump) {
+                        lost = true;
+                        rejectReason = "center_jump";
+                    } else if (_lastTrackedWidth > 0 && _lastTrackedHeight > 0) {
+                        const double widthRatio = static_cast<double>(w) / _lastTrackedWidth;
+                        const double heightRatio = static_cast<double>(h) / _lastTrackedHeight;
+                        const double maxSizeRatio = largeBox ? 2.2 : 1.6;
+                        if (widthRatio > maxSizeRatio || widthRatio < 1.0 / maxSizeRatio ||
+                            heightRatio > maxSizeRatio || heightRatio < 1.0 / maxSizeRatio) {
+                            lost = true;
+                            rejectReason = "size_jump";
+                        }
+                    }
+                }
+            }
+
+            if (!lost) {
+                _hasLastTrackedBox = true;
+                _lastTrackedCenterX = pos.x;
+                _lastTrackedCenterY = pos.y;
+                _lastTrackedWidth = w;
+                _lastTrackedHeight = h;
+            }
+
+#ifdef ROM_DEBUG
+            if (debugFrameLog || rejectReason) {
+                BYN_DEBUG_LIGHT_TRACKER("track frame=" << sequence
+                    << " pos=(" << pos.x << "," << pos.y << ")"
+                    << " size=(" << size.x << "," << size.y << ")"
+                    << " box=(" << x << "," << y << "," << w << "," << h << ")"
+                    << " score=" << score << " lost=" << lost
+                    << " reason=" << (rejectReason ? rejectReason : "none"));
+            }
+#endif
             const QVariantMap box = lost ? QVariantMap()
                                          : _trackedBoxMap(image, x, y, w, h, score, false);
             if (box.isEmpty()) {
@@ -295,6 +403,12 @@ void BynDroneDetectorWorker::processFrame(quint64 sequence, const QImage& image)
     }
 
     try {
+#ifdef ROM_DEBUG
+        if (debugFrameLog) {
+            BYN_DEBUG_DETECTOR("detect frame=" << sequence
+                << " bgr=" << bgr.cols << "x" << bgr.rows);
+        }
+#endif
         const std::vector<byn_drone_detector::Detection> detections = _detector->detect(bgr);
 
         const int imageWidth = bgr.cols;
@@ -324,7 +438,14 @@ void BynDroneDetectorWorker::processFrame(quint64 sequence, const QImage& image)
                 results.append(box);
             }
         }
+#ifdef ROM_DEBUG
+        if (debugFrameLog) {
+            BYN_DEBUG_DETECTOR("detect result frame=" << sequence
+                << " boxes=" << results.size());
+        }
+#endif
     } catch (const std::exception& error) {
+        BYN_DEBUG_DETECTOR("detect failed frame=" << sequence << " error=" << error.what());
         qWarning() << "BynDroneDetector: detection failed" << error.what();
     } catch (...) {
         qWarning() << "BynDroneDetector: detection failed";
@@ -337,6 +458,8 @@ void BynDroneDetectorWorker::processFrame(quint64 sequence, const QImage& image)
 void BynDroneDetectorWorker::startTracking(
     quint64 sequence, double x, double y, double width, double height)
 {
+    BYN_DEBUG_LIGHT_TRACKER("startTracking seq=" << sequence
+        << " normalized=(" << x << "," << y << "," << width << "," << height << ")");
     if (!_ensureTracker()) {
         emit trackingInitFailed(QStringLiteral("LightTracker models unavailable"));
         return;
@@ -391,15 +514,21 @@ void BynDroneDetectorWorker::startTracking(
         box.y1 = static_cast<float>(y1);
         _tracker->init(bgr, box);
         _tracking = true;
+        _resetTrackValidation();
+        BYN_DEBUG_LIGHT_TRACKER("init ok seq=" << sequence
+            << " pixel=(" << x0 << "," << y0 << "," << (x1 - x0) << "," << (y1 - y0)
+            << ") image=" << imgW << "x" << imgH);
         emit trackingStarted(sequence);
 
         const QVariantMap map = _trackedBoxMap(
             bgrImage, x0, y0, x1 - x0, y1 - y0, 1.0f, false);
         emit trackingUpdated(sequence, map, false, steadyNowNs());
     } catch (const std::exception& error) {
+        BYN_DEBUG_LIGHT_TRACKER("init failed seq=" << sequence << " error=" << error.what());
         _tracking = false;
         emit trackingInitFailed(QString::fromStdString(error.what()));
     } catch (...) {
+        BYN_DEBUG_LIGHT_TRACKER("init failed seq=" << sequence);
         _tracking = false;
         emit trackingInitFailed(QStringLiteral("LightTracker init failed"));
     }
@@ -407,12 +536,15 @@ void BynDroneDetectorWorker::startTracking(
 
 void BynDroneDetectorWorker::stopTracking()
 {
+    BYN_DEBUG_LIGHT_TRACKER("stopTracking");
     _tracking = false;
+    _resetTrackValidation();
 }
 
 BynDroneDetector::BynDroneDetector(QObject* parent)
     : QObject(parent)
 {
+    qRegisterMetaType<QVideoFrame>("QVideoFrame");
 }
 
 BynDroneDetector::~BynDroneDetector()
@@ -438,6 +570,7 @@ void BynDroneDetector::setActive(bool active)
     }
 
     _active = active;
+    BYN_DEBUG_DETECTOR("setActive=" << active << " sink=" << (_videoSink ? true : false));
     if (!_active) {
         if (_worker) {
             emit _stopTrackingRequested();
@@ -459,9 +592,15 @@ void BynDroneDetector::setActive(bool active)
 void BynDroneDetector::setVideoSink(QObject* videoSinkObject)
 {
     QVideoSink* videoSink = qobject_cast<QVideoSink*>(videoSinkObject);
+    if (videoSinkObject && !videoSink) {
+        qWarning() << "BynDroneDetector: invalid video sink" << videoSinkObject;
+        return;
+    }
     if (_videoSink == videoSink) {
         return;
     }
+    BYN_DEBUG_VIDEO("detector sink=" << (const void*)videoSink
+        << " active=" << _active << " worker=" << (_worker ? true : false));
 
     if (_videoSink) {
         disconnect(_videoFrameConnection);
@@ -492,6 +631,9 @@ void BynDroneDetector::startTracking(
         emit trackingInitFailed(QStringLiteral("Detector is not active"));
         return;
     }
+
+    BYN_DEBUG_LIGHT_TRACKER("request track seq=" << sequence
+        << " normalized=(" << x << "," << y << "," << width << "," << height << ")");
 
     const bool hadTracking = _tracking;
     const bool hadLost = _trackingLost;
@@ -547,6 +689,7 @@ void BynDroneDetector::_ensureWorker()
         return;
     }
 
+    BYN_DEBUG_VIDEO("starting detector worker thread");
     _workerThread = new QThread(this);
     _workerThread->setObjectName(QStringLiteral("BynDroneDetector"));
     _worker = new BynDroneDetectorWorker();
@@ -570,15 +713,40 @@ void BynDroneDetector::_onVideoFrameChanged(const QVideoFrame& frame)
         return;
     }
 
-    const QImage image = frame.toImage();
-    if (image.isNull()) {
+#ifdef ROM_DEBUG
+    static int debugTransportFrameCount = 0;
+    if (debugTransportFrameCount == 0 || debugTransportFrameCount % 100 == 0) {
+        BYN_DEBUG_VIDEO("video frame=" << debugTransportFrameCount
+            << " size=" << frame.size().width() << "x" << frame.size().height());
+    }
+    ++debugTransportFrameCount;
+#endif
+
+    const QSize frameSize = frame.size();
+    if (!frameSize.isValid() || frameSize.isEmpty()) {
         return;
     }
-
-    if (_imageWidth != image.width() || _imageHeight != image.height()) {
-        _imageWidth = image.width();
-        _imageHeight = image.height();
+    if (_imageWidth != frameSize.width() || _imageHeight != frameSize.height()) {
+        _imageWidth = frameSize.width();
+        _imageHeight = frameSize.height();
         emit frameSizeChanged();
+    }
+
+    // Convert the CPU camera frame on the GUI thread so the QVideoFrame is
+    // released immediately. QVideoFrame::toImage() is only a fallback for
+    // uncommon/GPU pixel formats; the normal UVC/GStreamer CPU formats are
+    // mapped directly to BGR without Qt's RHI offscreen conversion path.
+    QImage image = QGCVideoFrameConvert::toBgr888(frame);
+    if (image.isNull()) {
+        image = frame.toImage();
+        if (!image.isNull() && image.format() != QImage::Format_BGR888) {
+            image = image.convertToFormat(QImage::Format_BGR888);
+        }
+    }
+    if (image.isNull()) {
+        BYN_DEBUG_VIDEO("video frame conversion failed size="
+            << frameSize.width() << "x" << frameSize.height());
+        return;
     }
 
     _inFlight = true;
@@ -602,6 +770,13 @@ void BynDroneDetector::_onDetectionsReady(quint64 sequence, const QVariantList& 
     }
 
     _detections = detections;
+#ifdef ROM_DEBUG
+    static int debugPublishCount = 0;
+    if (debugPublishCount < 10 || debugPublishCount % 25 == 0) {
+        BYN_DEBUG_DETECTOR("publish seq=" << sequence << " count=" << detections.size());
+    }
+    ++debugPublishCount;
+#endif
     emit detectionsChanged();
 }
 

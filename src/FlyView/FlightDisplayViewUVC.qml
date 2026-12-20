@@ -69,5 +69,10 @@ Rectangle {
         BynDroneDetectionsOverlay {
             videoOutput: videoOutput
         }
+
+        VRVideoSinkBinding {
+            sourceVideoOutput: videoOutput
+            active:            _videoManager.isUvc
+        }
     }
 }

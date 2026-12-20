@@ -40,12 +40,14 @@ signals:
     void trackingUpdated(quint64 sequence, const QVariantMap& box, bool lost, qint64 stampNs);
 
 private:
+    void _processImage(quint64 sequence, const QImage& image);
     bool _ensureDetector();
     bool _ensureTracker();
     QVariantMap _trackedBoxMap(const QImage& image, int x, int y, int width, int height,
                                float confidence, bool lost) const;
     void _rememberFrame(quint64 sequence, const QImage& image);
     QImage _frameForSequence(quint64 sequence) const;
+    void _resetTrackValidation();
 
     std::unique_ptr<byn_drone_detector::DroneDetector> _detector;
     std::unique_ptr<byn_drone_detector::LightTracker> _tracker;
@@ -59,6 +61,11 @@ private:
     static constexpr int kMaxRecentFrames = 12;
 
     bool _tracking = false;
+    bool _hasLastTrackedBox = false;
+    double _lastTrackedCenterX = 0.0;
+    double _lastTrackedCenterY = 0.0;
+    int _lastTrackedWidth = 0;
+    int _lastTrackedHeight = 0;
 };
 
 class BynDroneDetector : public QObject

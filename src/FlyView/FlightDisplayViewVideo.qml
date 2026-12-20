@@ -112,6 +112,7 @@ Item {
         Component {
             id: videoOutputComponent
             FlightDisplayViewVideoOutput {
+                vrVideoActive: videoStreamLoader.visible
             }
         }
         //-- UVC Video (USB Camera or Video Device)
@@ -201,7 +202,9 @@ Item {
 
                 Component {
                     id: thermalOutputComponent
-                    FlightDisplayViewVideoOutput {}
+                    FlightDisplayViewVideoOutput {
+                        vrVideoActive: false
+                    }
                 }
             }
         }

@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
+import QGroundControl
+
 Item {
     id: root
 
@@ -48,6 +50,21 @@ Item {
             root.contentRect.y + box.y * root.contentRect.height,
             box.width * root.contentRect.width,
             box.height * root.contentRect.height)
+    }
+
+    function _isEdgeDetection(box) {
+        if (!box) {
+            return false
+        }
+        const width = BynCatchStatus.frameWidth > 0 ? BynCatchStatus.frameWidth : 640
+        const height = BynCatchStatus.frameHeight > 0 ? BynCatchStatus.frameHeight : 480
+        // Match the 1% tracker border rejection margin (minimum 2 px) so an
+        // edge box is stopped before handoff; detections themselves stay green.
+        const marginX = Math.max(2.0, width * 0.01) / width
+        const marginY = Math.max(2.0, height * 0.01) / height
+        return box.x <= marginX || box.y <= marginY ||
+               box.x + box.width >= 1.0 - marginX ||
+               box.y + box.height >= 1.0 - marginY
     }
 
     function _selectDetection(mouseX, mouseY) {
@@ -105,17 +122,34 @@ Item {
         }
     }
 
+    // The active VideoOutput can become visible or finish creating its sink
+    // after BYN Catch starts, so keep checking while running.
+    Timer {
+        interval:    200
+        repeat:      true
+        running:     BynCatchStatus.running
+        onTriggered: root._syncVideoSink()
+    }
+
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
         enabled: BynCatchStatus.running && !BynCatchStatus.tracking
         onClicked: function(mouse) {
             const selected = root._selectDetection(mouse.x, mouse.y)
-            if (selected) {
-                BynCatchStatus.beginTracking(
-                    BynCatchStatus.frameSequence,
-                    selected.x, selected.y, selected.width, selected.height)
+            if (!selected) {
+                return
             }
+            if (root._isEdgeDetection(selected)) {
+                QGroundControl.showMessageDialog(
+                    root,
+                    qsTr("Edge Target Rejected"),
+                    qsTr("This target box is touching or too close to the video frame edge. Select a detection box fully inside the frame so the tracker does not immediately lose it."))
+                return
+            }
+            BynCatchStatus.beginTracking(
+                BynCatchStatus.frameSequence,
+                selected.x, selected.y, selected.width, selected.height)
         }
     }
 

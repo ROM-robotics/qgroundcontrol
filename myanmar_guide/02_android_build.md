@@ -1,8 +1,8 @@
-# Android APK build ရန်
+# $\color{#00c853}{\text{Android APK build ရန်}}$
 
 QGroundControl Android APK ကို Ubuntu/Linux Docker container အသုံးပြုပြီး build လို့ရပါသည်။
 
-## ၁ ။ Prerequisites
+## $\color{red}{\text{၁ ။ Prerequisites}}$
 
 - Docker
 - Repository source code
@@ -10,7 +10,7 @@ QGroundControl Android APK ကို Ubuntu/Linux Docker container အသုံ�
 
 Docker image နဲ့ container များကို create ပြီး APK ထုတ်ပေးသည်။
 
-## ၂ ။ Android Docker image build + APK build
+## $\color{red}{\text{၂ ။ Android Docker image build + APK build}}$
 
 Repository root မှ လုပ်ပါ။
 
@@ -32,7 +32,7 @@ Debug build လိုချင်ရင်:
 ဒါပေမဲ့ v5.1.5 Docker entrypoint က `QGC_STABLE_BUILD=ON` ကို မထည့်ထားသောကြောင့်
 default build အနေနဲ့ [daily build mode](/home/mr_robot/Desktop/Git/qgroundcontrol/cmake/CustomOptions.cmake:33) ဖြစ်နိုင်သည်။
 
-## ၃ ။ Manual Docker build
+## $\color{red}{\text{၃ ။ Manual Docker build}}$
 
 Android builder image ကို ကိုယ်တိုင် build ချင်ရင်:
 
@@ -54,7 +54,7 @@ docker run --rm \
   romrobotics/qgc_build_image:android-v5.1.5 Release
 ```
 
-### ၃.၁ Stable Android build
+### $\color{cyan}{\text{၃.၁ Stable Android build}}$
 
 Stable APK build လိုချင်ပါက CMake configure အတွင်း `QGC_STABLE_BUILD=ON` ကို ထည့်ရမည်။
 `run-docker.sh android` command သည် entrypoint မှ stable flag ကို အလိုအလျောက် မထည့်သောကြောင့်
@@ -104,7 +104,7 @@ grep '^QGC_STABLE_BUILD' build/CMakeCache.txt
 QGC_STABLE_BUILD:BOOL=ON
 ```
 
-## ၃.၂ Android build မအောင်မြင်လျှင်: GStreamer ကို manual ထည့်ရန်
+## $\color{red}{\text{၃.၂ Android build မအောင်မြင်လျှင်: GStreamer ကို manual ထည့်ရန်}}$
 
 Configure အချိန်မှာ GStreamer download error ဖြစ်ပြီး `Couldn't resolve host name`၊
 `All download URLs failed` ပြလာလျှင် Android SDK မဟုတ်ဘဲ network/DNS ကြောင့် GStreamer tarball
@@ -115,7 +115,7 @@ Configure အချိန်မှာ GStreamer download error ဖြစ်ပ�
 
 Browser မှ [Android Universal GStreamer 1.28.4 tarball](https://gstreamer.freedesktop.org/data/pkg/android/1.28.4/gstreamer-1.0-android-universal-1.28.4.tar.xz) ကို download လုပ်ပါ။
 
-### ABI နှစ်မျိုးလုံး build မည်ဆိုလျှင် (အကြံပြု)
+### $\color{cyan}{\text{ABI နှစ်မျိုးလုံး build မည်ဆိုလျှင် (အကြံပြု)}}$
 
 Universal tarball ကို project ရဲ့ CPM cache အတိအကျနေရာသို့ ထည့်ပါ ။ CMake က tarball ကို version/checksum စစ်ပြီး
 `arm64` နှင့် `armv7` အလိုက် SDK root ကို အလိုအလျောက်ရွေးမည်ဖြစ်သဖြင့် ဤနည်းတွင်
@@ -156,7 +156,8 @@ docker run --rm \
   '
 ```
 
-### `GStreamer_ROOT_DIR` ကို သတ်မှတ်ပြီး ABI တစ်မျိုးတည်း build မည်ဆိုလျှင်
+### $\color{cyan}{\text{GStreamer ROOT DIR ကို သတ်မှတ်ပြီး ABI တစ်မျိုးတည်း build မည်ဆိုလျှင်}}$
+Code: `GStreamer_ROOT_DIR`
 
 ထုတ်ထားသော tarball ထဲမှ သက်ဆိုင်ရာ ABI folder (`arm64` သို့မဟုတ် `armv7`) ကို ရှာပါ။
 
@@ -286,9 +287,9 @@ arm64 နှင့် armv7 Qt toolchain နှစ်ခုလုံးကို
 Qt armv7 toolchain ပါဝင်သော image သို့မဟုတ် Qt armv7 ကို install လုပ်ပြီးသား environment အတွက်သာ
 အလုပ်လုပ်မည် ။ GStreamer အတွက်တော့ **CPM cache** နည်းလမ်းကို သုံးပါ။
 
-## ၄ ။ Build artifact
+## $\color{red}{\text{၄ ။ Build artifact}}$
 
-### Android ABI များ
+### $\color{cyan}{\text{Android ABI များ}}$
 
 Android ABI ဆိုတာ APK တစ်ခုက run ရမည့် CPU architecture ကို ရည်ရွယ်သည်။
 QGroundControl code တွင် လက်ခံသော ABI ၄ မျိုး:
@@ -359,7 +360,7 @@ find build -type f -iname '*.apk'
 APK ကို Android device ထည့်ပြီး တိုက်ရိုက် install လို့ရသလို Android Studio မှ
 deployment လုပ်လို့လည်း ရနိုင်ပါသည်။
 
-## ၅ ။ ပြသနာရှိရင်
+## $\color{red}{\text{၅ ။ ပြသနာရှိရင်}}$
 
 - Docker image ကို ပြန် build ဖို့ `docker build --no-cache` ထည့်နိုင်သည်။
 - Build directory အဟောင်းကြောင့် ပြသနာရှိရင် အရင် backup လုပ်ပြီး `build/` ကို ဖျက်၍ ပြန် build ပါ။
@@ -396,6 +397,7 @@ docker run --rm \
       -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DQGC_STABLE_BUILD=ON \
+      -DQGC_ENABLE_VR=OFF \
       -DCPM_SOURCE_CACHE=/project/cpm-cache \
       -DQT_PATH_ANDROID_ABI_armeabi-v7a="$QT_ROOT_DIR_ARMV7" \
       -DQT_ANDROID_PATH_CMAKE_DIR_armeabi-v7a="$QT_ROOT_DIR_ARMV7/lib/cmake" \

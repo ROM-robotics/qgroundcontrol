@@ -27,15 +27,17 @@ class BynCatchStatus : public QObject
     Q_PROPERTY(bool tracking READ tracking NOTIFY trackingChanged)
     Q_PROPERTY(QVariantMap trackedBox READ trackedBox NOTIFY trackedBoxChanged)
     Q_PROPERTY(bool trackingLost READ trackingLost NOTIFY trackingLostChanged)
+    Q_PROPERTY(bool caught READ caught NOTIFY caughtChanged)
 
 public:
-    explicit BynCatchStatus(QObject* parent = nullptr);
-
     static BynCatchStatus* instance();
     static BynCatchStatus* create(QQmlEngine* qmlEngine, QJSEngine* jsEngine);
 
     bool running() const { return _running; }
     void setRunning(bool running);
+
+    bool caught() const { return _caught; }
+    void setCaught(bool caught);
 
     QVariantList detections() const;
     quint64 frameSequence() const;
@@ -63,6 +65,7 @@ signals:
     void trackingChanged();
     void trackedBoxChanged();
     void trackingLostChanged();
+    void caughtChanged();
 
     void trackingStarted();
     void trackingStopped();
@@ -77,8 +80,13 @@ private slots:
     void _onDetectorTrackingInitFailed(const QString& reason);
 
 private:
+    // Private so Qt's QML_SINGLETON factory (create()) is used instead of
+    // constructing a second QML-only instance.
+    explicit BynCatchStatus(QObject* parent = nullptr);
+
     BynDroneDetector* _detector = nullptr;
     QPointer<QObject> _videoSinkOwner;
     bool _running = false;
     bool _tracking = false;
+    bool _caught = false;
 };

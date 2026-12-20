@@ -43,11 +43,13 @@ Item {
             turns:             bynCatch.turns
             speedMps:          bynCatch.speedMps
             failsafeTimeoutMin: bynCatch.failsafeTimeoutMin
+            positionSearch:     bynCatch.positionSearch
 
-            onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin) {
+            onConfirmed: function(newRadiusM, newTurns, newFailsafeTimeoutMin, newPositionSearch) {
                 bynCatch.radiusM = newRadiusM
                 bynCatch.turns = newTurns
                 bynCatch.failsafeTimeoutMin = newFailsafeTimeoutMin
+                bynCatch.positionSearch = newPositionSearch
                 bynCatch.start()
             }
         }
@@ -57,10 +59,16 @@ Item {
         anchors.left:           mainLayout.right
         anchors.leftMargin:     ScreenTools.defaultFontPixelWidth
         anchors.verticalCenter: parent.verticalCenter
-        text:                   bynCatch.running ? qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns) : ""
+        text:                   bynCatch.caught
+                                    ? qsTr("BYN Catch CAUGHT")
+                                    : (bynCatch.running
+                                       ? (bynCatch.positionSearch
+                                          ? qsTr("BYN Catch (Position)")
+                                          : qsTr("BYN Catch %1/%2").arg(Math.min(bynCatch.turnsCompleted, bynCatch.turns).toFixed(1)).arg(bynCatch.turns))
+                                       : "")
         color:                  qgcPal.text
         font.pointSize:         ScreenTools.smallFontPointSize
-        visible:                bynCatch.running
+        visible:                bynCatch.running || bynCatch.caught
     }
 
     QGCPalette { id: qgcPal }

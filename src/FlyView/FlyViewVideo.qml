@@ -2,6 +2,7 @@ import QtQuick
 
 import QGroundControl
 import QGroundControl.Controls
+import QGroundControl.Toolbar
 
 Item {
     id: _root
@@ -85,7 +86,9 @@ Item {
     MouseArea {
         id:                         flyViewVideoMouseArea
         anchors.fill:               parent
-        enabled:                    pipState.state === pipState.fullState
+        // Let BynDroneDetectionsOverlay receive target-selection clicks while
+        // BYN Catch is running.
+        enabled:                    pipState.state === pipState.fullState && !BynCatchStatus.running
 
         property real _pressX:      0
         property real _pressY:      0

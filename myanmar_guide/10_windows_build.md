@@ -1,4 +1,4 @@
-# Windows Build ရန် (Native)
+# $\color{#00c853}{\text{Windows Build ရန် (Native)}}$
 
 QGroundControl Windows build ကို **Windows machine ပေါ်မှာ native** build လုပ်ရပါသည်။
 Linux/Windows Docker container ထဲမှ Windows `.exe`/installer ကို build မရပါ (Windows toolchain + Qt Windows kit လိုအပ်သည်)။
@@ -6,7 +6,7 @@ Linux/Windows Docker container ထဲမှ Windows `.exe`/installer ကို b
 > CI reference: `.github/workflows/windows.yml`  
 > Installer packaging: `deploy/windows/nullsoft_installer.nsi` (NSIS)
 
-## ၁ ။ Prerequisites
+## $\color{red}{\text{၁ ။ Prerequisites}}$
 
 - Windows 10/11 (x64)
 - Git
@@ -17,7 +17,7 @@ Linux/Windows Docker container ထဲမှ Windows `.exe`/installer ကို b
 - NSIS (`makensis`) — installer `.exe` ထုတ်ချင်မှ လိုအပ်
 - GStreamer (video streaming ပါစေချင်ရင်) — Windows x64 AMD64 မှာပဲ supported
 
-## ၂ ။ Source ရယူရန်
+## $\color{red}{\text{၂ ။ Source ရယူရန်}}$
 
 ```powershell
 git clone https://github.com/mavlink/qgroundcontrol.git
@@ -25,7 +25,7 @@ cd qgroundcontrol
 git submodule update --init --recursive
 ```
 
-## ၃ ။ Dependencies ထည့်ရန် (script သုံး)
+## $\color{red}{\text{၃ ။ Dependencies ထည့်ရန် (script သုံး)}}$
 
 PowerShell ကို Administrator အနေနဲ့ ဖွင့်ပြီး repo root မှ run ပါ:
 
@@ -48,7 +48,7 @@ python tools/setup/install_dependencies --platform windows --gstreamer-version 1
 
 > မှတ်ချက်: Windows GStreamer install လုပ်လို့ရတာ AMD64 ပဲ ဖြစ်ပါတယ် (`PROCESSOR_ARCHITECTURE=AMD64`).
 
-## ၄ ။ Qt ထည့်ရန်
+## $\color{red}{\text{၄ ။ Qt ထည့်ရန်}}$
 
 `aqtinstall` သုံးပြီး Qt ကို install လုပ်နိုင်ပါတယ် (repo helper):
 
@@ -71,7 +71,7 @@ $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH"
 
 > Qt modules/version ကို `.github/build-config.json` နဲ့ ကိုက်ညီအောင် စစ်ပါ။ CI က `build-config.json` ကို source of truth အဖြစ် သုံးပါတယ်။
 
-## ၅ ။ Build (Release)
+## $\color{red}{\text{၅ ။ Build (Release)}}$
 
 MSVC environment ကို load လုပ်ထားတဲ့ shell (ဥပမာ "x64 Native Tools Command Prompt for VS 2022" သို့မဟုတ် Developer PowerShell) မှာ run ပါ:
 
@@ -95,7 +95,7 @@ cmake --build build --target all --config Release --parallel
 
 Build output (exe) ကို အများအားဖြင့် `build\Release\QGroundControl.exe` (multi-config/CI layout) သို့မဟုတ် `build\` အောက်မှာ တွေ့နိုင်ပါတယ်။
 
-## ၆ ။ NSIS Installer ထုတ်ရန်
+## $\color{red}{\text{၆ ။ NSIS Installer ထုတ်ရန်}}$
 
 NSIS (`makensis`) PATH ထဲရှိရမယ်။ ပြီးရင်:
 
@@ -106,13 +106,13 @@ cmake --install build --config Release
 Windows မှာ install step က NSIS installer ကို generate လုပ်ဖို့ `cmake/install/CreateWinInstaller.cmake` ကို ခေါ်ပါတယ်။
 Installer script က `deploy/windows/nullsoft_installer.nsi` ဖြစ်ပြီး output ကို build dir ထဲ ထုတ်ပေးပါတယ် (ဥပမာ `QGroundControl-installer-AMD64.exe`).
 
-## ၇ ။ GStreamer note
+## $\color{red}{\text{၇ ။ GStreamer note}}$
 
 - GStreamer ပါတဲ့ build အတွက် GStreamer runtime/bin path ကို PATH ထဲ ရှိနေစေရပါမယ် (ဥပမာ `C:\gstreamer\1.0\msvc_x86_64\bin`).
 - GStreamer မလိုချင်ရင် configure မှာ `-DQGC_ENABLE_GST_VIDEOSTREAMING=OFF` ထည့်နိုင်ပါတယ်။
 - `install_dependencies --platform windows` က default အနေနဲ့ GStreamer ကို ထည့်ကြိုးစားပါသည် (AMD64 only)။
 
-## ၈ ။ ARM64 (native / cross) — မှတ်ချက်
+## $\color{red}{\text{၈ ။ ARM64 (native / cross) — မှတ်ချက်}}$
 
 CI မှာ Windows ARM64 build matrix ရှိပါတယ်:
 - `win64_msvc2022_arm64` (native ARM64 runner)
@@ -120,7 +120,7 @@ CI မှာ Windows ARM64 build matrix ရှိပါတယ်:
 
 Local မှာ ARM64 cross build လုပ်မယ်ဆိုရင် host Qt (x64) + target Qt (arm64 cross-compiled) နှစ်ခုလုံး လိုပြီး CMake configure မှာ `-DQT_HOST_PATH=<host-qt-root>` ပေးရပါမယ်။ အသေးစိတ်ကို `.github/workflows/windows.yml` နဲ့ `.github/actions/build-setup/action.yml` ကို ကိုးကားပါ။
 
-## ၉ ။ အမြန်စစ် checklist
+## $\color{red}{\text{၉ ။ အမြန်စစ် checklist}}$
 
 ```powershell
 # stable build ဖြစ်/မဖြစ်
@@ -133,7 +133,7 @@ Select-String -Path build\CMakeCache.txt -Pattern '^QGC_STABLE_BUILD'
 QGC_STABLE_BUILD:BOOL=ON
 ```
 
-## ၁၀ ။ Troubleshooting
+## $\color{red}{\text{၁၀ ။ Troubleshooting}}$
 
 - **MSVC compiler မတွေ့**: "x64 Native Tools Command Prompt for VS 2022" / Developer PowerShell ကနေ run ပါ၊ သို့မဟုတ် `--msvc` နဲ့ dependencies install ပါ။
 - **Qt/Moc/CMake ဆိုင်ရာ error**: `QT_ROOT_DIR`/PATH မှန်မမှန် စစ်ပါ (`$env:QT_ROOT_DIR\bin\qt-cmake.bat`).

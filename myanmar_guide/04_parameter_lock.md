@@ -1,6 +1,6 @@
-# Parameter tab password lock
+# $\color{#00c853}{\text{Parameter tab password lock}}$
 
-## Q1 လက်ခံမူ
+## $\color{red}{\text{Q1 လက်ခံမူ}}$
 
 - Password ကို [VehicleConfigView.qml](/home/mr_robot/Desktop/Git/qgroundcontrol/src/Vehicle/VehicleSetup/VehicleConfigView.qml) ထဲ QML `readonly property` အဖြစ် hard-code ထားမည်။
 - Password: `augustmoe`
@@ -15,7 +15,7 @@
 - Password hash/salt/PBKDF2 မလိုပါ။ Q1 scope က UI-only restriction ဖြစ်သည်။
 - UI-only lock ဖြစ်သောကြောင့် MAVLink console သို့မဟုတ် firmware အခြား route တွင် parameter access ကို အပြည့်အဝ ကာကွယ်ပေးမည်မဟုတ်ပါ။
 
-## Q1 implementation status
+## $\color{red}{\text{Q1 implementation status}}$
 
 Hard-code password dialog gate ကို [VehicleConfigView.qml](/home/mr_robot/Desktop/Git/qgroundcontrol/src/Vehicle/VehicleSetup/VehicleConfigView.qml) တွင် ရေးပြီးပါပြီ။
 
@@ -27,9 +27,9 @@ Hard-code password dialog gate ကို [VehicleConfigView.qml](/home/mr_robot/
 - Sidebar Parameter button က direct panel source မဖွင့်တော့ဘဲ `showParametersPanel()` ကို သုံးသည်။
 - `what happen in 2026 june?` ဆိုသော မေးခွန်းစာသား၊ masked password field၊ `Incorrect password` error နှင့် `Ok/Cancel` buttons ပါသည်။
 
-## Code ရေးမည့် အစီအစဉ်
+## $\color{red}{\text{Code ရေးမည့် အစီအစဉ်}}$
 
-### ၁။ VehicleConfigView မှာ lock state ထည့်မည်
+### $\color{cyan}{\text{၁။ VehicleConfigView မှာ lock state ထည့်မည်}}$
 
 ဖိုင်: [src/Vehicle/VehicleSetup/VehicleConfigView.qml](/home/mr_robot/Desktop/Git/qgroundcontrol/src/Vehicle/VehicleSetup/VehicleConfigView.qml)
 
@@ -64,7 +64,7 @@ function relockParameterPanel() {
 
 Password ကို exact, case-sensitive string comparison ပြုလုပ်မည်။ Leading/trailing space မပါကွာသည်။
 
-### ၂။ Password dialog ကို တစ်ခုတည်း အသုံးပြုမည်
+### $\color{cyan}{\text{၂။ Password dialog ကို တစ်ခုတည်း အသုံးပြုမည်}}$
 
 [QGCPopupDialogFactory.qml](/home/mr_robot/Desktop/Git/qgroundcontrol/src/QmlControls/QGCPopupDialogFactory.qml) နှင့် [QGCPopupDialog.qml](/home/mr_robot/Desktop/Git/qgroundcontrol/src/QmlControls/QGCPopupDialog.qml) ကို အသုံးပြုမည်။
 
@@ -95,7 +95,7 @@ onAccepted: {
 
 Dialog `close` ဖြစ်သောအခါ password field ကို သန့်စင်၍ `_parameterPanelUnlocked` ကို မပြောင်းမည်။
 
-### ၃။ Parameter access route အားလုံးကို gate မလုပ်ဘဲ single function ကို သုံးမည်
+### $\color{cyan}{\text{၃။ Parameter access route အားလုံးကို gate မလုပ်ဘဲ single function ကို သုံးမည်}}$
 
 လက်ရှိ sidebar button:
 
@@ -111,7 +111,7 @@ onClicked: vehicleConfigView.showParametersPanel()
 
 MainWindow မှ [showVehicleConfigParametersPage()](/home/mr_robot/Desktop/Git/qgroundcontrol/src/MainWindow/MainWindow.qml:164) ကလည်း `toolDrawerLoader.item.showParametersPanel()` ကို call ပြီးသားဖြစ်သဖြင့် gate ကို အတည့်အလဲ share ပေးမည်။
 
-### ၄။ App/panel ပြောင်းချိန်တိုင်း relock မည်
+### $\color{cyan}{\text{၄။ App/panel ပြောင်းချိန်တိုင်း relock မည်}}$
 
 Relock triggers:
 
@@ -142,7 +142,7 @@ function showPanel(specialName, qmlSource) {
 
 Component navigation မှ panelLoader ကို တိုက်ရိုက်ပြောင်းသည့်အတွက် `_navigateToComponent(...)` အစောပိုင်းတွင်လည်း `relockParameterPanel()` ကို ခေါ်သင့်သည်။
 
-### ၅။ Dialog behavior
+### $\color{cyan}{\text{၅။ Dialog behavior}}$
 
 - Password ကို masked input ဖြင့် ပြမည်။
 - Password မှန်လျှင် Parameter panel တွင် `_parameterPanelUnlocked = true` ဖြစ်မည်။
@@ -151,7 +151,7 @@ Component navigation မှ panelLoader ကို တိုက်ရိုက်
 - Relock ပြီးနောက် နောက်တစ်ကြိမ် Parameter ဖွင့်လျှင် dialog ကို ပြန်ဖွင့်မည်။
 - App restart ဖြစ်လျှင် `_parameterPanelUnlocked` ကို false အတိုင်း reset ဖြစ်မည်။
 
-## Testing plan
+## $\color{red}{\text{Testing plan}}$
 
 - Correct password `augustmoe`: Parameter panel ဖွင့်သည်။
 - Wrong password: Parameter panel မဖွင့်ဘဲ `Incorrect password` ပြသည်။
