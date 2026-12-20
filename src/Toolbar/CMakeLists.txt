@@ -2,6 +2,10 @@
 # Set OFF (or remove) for release builds.
 option(QGC_ROM_DEBUG "Enable ROM_DEBUG colored logs for BYN Catch/detector/LightTracker" ON)
 
+# BYN Catch PNG CSV logging. This is independent of QGC_ROM_DEBUG so release
+# builds can disable colored debug logs while still recording CSV data.
+option(QGC_BYN_CSV_LOG "Enable BYN Catch PNG CSV logging" ON)
+
 # Enable the Meta VR bridge, VR UI, and bundled meta-vr-qgcs companion.
 # Configure with -DQGC_ENABLE_VR=OFF to build QGC without VR.
 option(QGC_ENABLE_VR "Enable Meta VR bridge, VR toolbar UI, and bundled VR companion" ON)
@@ -143,6 +147,10 @@ if(QGC_ROM_DEBUG)
     if(TARGET byn_drone_follower)
         target_compile_definitions(byn_drone_follower PRIVATE ROM_DEBUG)
     endif()
+endif()
+
+if(QGC_BYN_CSV_LOG)
+    target_compile_definitions(ToolbarModule PRIVATE QGC_BYN_CSV_LOG)
 endif()
 
 if(QGC_ENABLE_VR AND LINUX AND QGC_META_VR_QGCS_APPIMAGE_SOURCE)

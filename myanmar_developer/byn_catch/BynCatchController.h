@@ -14,7 +14,7 @@
 #include <QtPositioning/QGeoCoordinate>
 #include <QtQmlIntegration/QtQmlIntegration>
 
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
 #include <byn/csv_writer.hpp>
 #endif
 
@@ -138,7 +138,7 @@ private:
     void _requestPositionMode(Vehicle* vehicle);
     void _requestRtlMode(Vehicle* vehicle);
     void _streamVelocitySetpoint();
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     void _ensureCsvLog();
     void _logCsvRow(float sentVx, float sentVy, float sentVz, float sentYawRate, double blend);
     void _stopCsvLog(const char* reason);
@@ -222,7 +222,9 @@ private:
     double _debugIntervalSumMs = 0.0;
     double _debugIntervalMinMs = 0.0;
     double _debugIntervalMaxMs = 0.0;
+#endif
 
+#ifdef QGC_BYN_CSV_LOG
     std::unique_ptr<byn::CsvWriter> _csvWriter;
     QString _csvPath;
     bool _csvOpen = false;

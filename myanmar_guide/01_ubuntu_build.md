@@ -209,6 +209,8 @@ docker run --rm \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
     -DQGC_ENABLE_VR=OFF \
+    -DQGC_ROM_DEBUG=OFF \
+    -DQGC_BYN_CSV_LOG=OFF \
     -DCPM_SOURCE_CACHE=/project/cpm-cache \
     -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
   cmake --build /project/build_22 --target all --parallel &&
@@ -233,7 +235,8 @@ docker run --rm \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
     -DQGC_ENABLE_VR=OFF \
-    -DQGC_ROM_DEBUG=ON \
+    -DQGC_ROM_DEBUG=OFF \
+    -DQGC_BYN_CSV_LOG=ON \
     -DCPM_SOURCE_CACHE=/project/cpm-cache \
     -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
   cmake --build /project/build_22 --target all --parallel &&
@@ -259,6 +262,8 @@ docker run --rm \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
     -DQGC_ENABLE_VR=OFF \
+    -DQGC_ROM_DEBUG=OFF \
+    -DDQGC_BYN_CSV_LOG=OFF \
     -DCPM_SOURCE_CACHE=/project/cpm-cache \
     -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
   cmake --build /project/build_24 --target all --parallel &&
@@ -286,6 +291,8 @@ docker run --rm \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
     -DQGC_ENABLE_VR=OFF \
+    -DQGC_ROM_DEBUG=OFF \
+    -DDQGC_BYN_CSV_LOG=OFF \
     -DCPM_SOURCE_CACHE=/project/cpm-cache \
     -DPython3_EXECUTABLE=/opt/qgc-venv/bin/python &&
   cmake --build /project/build_26 --target all --parallel &&

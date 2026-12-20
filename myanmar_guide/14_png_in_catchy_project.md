@@ -923,7 +923,9 @@ CLI: --capture-file
 
 ### $\color{cyan}{\text{10.5 CSV Columns}}$
 
-CSV logging သည် `#ifdef ROM_DEBUG` တွင်သာ run သည်။ File path default သည်
+CSV logging သည် `QGC_BYN_CSV_LOG` CMake option (default `ON`, compile definition
+`#ifdef QGC_BYN_CSV_LOG`) ဖြင့် run သည်။ `QGC_ROM_DEBUG` နှင့် မသက်ဆိုင်ဘဲ
+`-DQGC_BYN_CSV_LOG=OFF` ဖြင့် သီးခြားပိတ်နိုင်သည်။ File path default သည်
 current working directory ဖြစ်ပြီး `BYN_PNG_CSV_DIR` ဖြင့် ပြောင်းနိုင်သည်။
 File name format: `byn_png_yyyyMMdd_HHmmss_zzz.csv`။
 
@@ -1103,7 +1105,7 @@ CSV row များကို `CATCH_TRACKING`/`COAST` အတွင်းသာ 
 `HOVER_LOST` ပြီးမှ capture ဖြစ်သည့် run များတွင်လည်း final row တွင်
 `caught=1` ပါသည်။ Stop/cancel state ထွက်လျှင် `reason=state_change`;
 cleanup/destructor တွင် `reason=cleanup`/`destructor` ဖြင့် save/stops လုပ်သည်။
-CSV logging သည် `#ifdef ROM_DEBUG` တွင်သာ run သည်။
+CSV logging သည် `QGC_BYN_CSV_LOG=ON` (default) ဖြင့်သာ run သည်။
 
 ### $\color{cyan}{\text{Q7 — Latch မဖွင့်ရင် Capture Zone ကို ဘယ်လိုစစ်မလဲ}}$
 Simulator log ထဲက `[capture-debug] t=... body=... rel=(x,y,z) dist=...`

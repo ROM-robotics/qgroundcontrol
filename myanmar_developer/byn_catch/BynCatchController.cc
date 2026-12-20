@@ -26,7 +26,7 @@
 #include <iomanip>
 #include <sstream>
 
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
 #include <byn/csv_writer.hpp>
 #endif
 
@@ -182,7 +182,7 @@ BynCatchController::~BynCatchController()
     } else {
         _clearCatchObjects();
     }
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     _stopCsvLog("destructor");
 #endif
 }
@@ -406,7 +406,7 @@ void BynCatchController::_clearMailbox()
 
 void BynCatchController::_cleanup(bool stopFailsafe)
 {
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     _stopCsvLog("cleanup");
 #endif
     if (stopFailsafe) {
@@ -449,7 +449,7 @@ void BynCatchController::_setState(State state)
     if (_state == state) {
         return;
     }
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     // Keep the CSV open through HOVER_LOST so a late ground-truth capture still
     // writes its final caught=1 row; cancel/failsafe/cleanup closes it.
     const bool wasCsvState = _state == State::CatchTracking ||
@@ -684,7 +684,7 @@ void BynCatchController::_handleCaught(const QString& bodyName, double simTimeSe
     BYN_DEBUG_CATCH("ground truth caught body=\"" << bodyName.toStdString()
         << "\" sim_time_s=" << simTimeSec
         << " state=" << stateName().toStdString());
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     // Always emit the final caught=1 row, even if the catch is reported while
     // hovering lost or before tracking started.
     _logCsvRow(_csvLastSentVx, _csvLastSentVy, _csvLastSentVz,
@@ -872,7 +872,7 @@ void BynCatchController::_streamVelocitySetpoint()
     }
 
     byn::VelocityYawRateSetpoint output{};
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     double csvBlend = 1.0;
 #endif
     switch (_state) {
@@ -901,7 +901,7 @@ void BynCatchController::_streamVelocitySetpoint()
                 std::chrono::steady_clock::now() - _blendStartedAt).count();
             blend = std::clamp(elapsed / kBlendDurationSeconds, 0.0, 1.0);
         }
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
         csvBlend = blend;
 #endif
         output.vx = static_cast<float>((1.0 - blend) * _seedVelocity.vx + blend * target.vx);
@@ -975,7 +975,7 @@ void BynCatchController::_streamVelocitySetpoint()
     }
 #endif
 
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     _csvLastSentVx = output.vx;
     _csvLastSentVy = output.vy;
     _csvLastSentVz = output.vz;
@@ -987,14 +987,14 @@ void BynCatchController::_streamVelocitySetpoint()
     } else {
         vehicle->sendGuidedVelocityYawRate(output.vx, output.vy, output.vz, output.yaw_rate);
     }
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     if (_state == State::CatchTracking || _state == State::Coast) {
         _logCsvRow(output.vx, output.vy, output.vz, output.yaw_rate, csvBlend);
     }
 #endif
 }
 
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
 void BynCatchController::_ensureCsvLog()
 {
     if (_csvWriter) {
@@ -1114,9 +1114,15 @@ void BynCatchController::_stopCsvLog(const char* reason)
     if (!_csvWriter) {
         return;
     }
+#ifndef ROM_DEBUG
+    Q_UNUSED(reason);
+#endif
     const bool wasOpen = _csvOpen;
     _csvWriter->close();
     const bool hadError = _csvWriter->has_error();
+#ifndef ROM_DEBUG
+    Q_UNUSED(hadError);
+#endif
     if (wasOpen) {
         BYN_DEBUG_FOLLOWER_PNG("csv saved path=\"" << _csvPath.toStdString()
             << "\" rows=" << _csvRows
@@ -1392,7 +1398,7 @@ void BynCatchController::_onStatusTrackingChanged()
 void BynCatchController::_onStatusTrackingObservation(
     quint64 sequence, const QVariantMap& box, bool lost, qint64 stampNs)
 {
-#ifndef ROM_DEBUG
+#ifndef QGC_BYN_CSV_LOG
     Q_UNUSED(sequence);
 #endif
     if (!_running || _state == State::Stop || _state == State::Idle ||
@@ -1454,7 +1460,7 @@ void BynCatchController::_onStatusTrackingObservation(
         observation.height = std::max(1, static_cast<int>(std::lround(pixelHeight)));
     }
 
-#ifdef ROM_DEBUG
+#ifdef QGC_BYN_CSV_LOG
     _csvFrameSequence = sequence;
     _csvObsReceivedAt = observation.received_at;
     _csvObsLost = lost || observation.width < 0;
