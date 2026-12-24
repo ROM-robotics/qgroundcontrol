@@ -265,7 +265,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build_22:/project/build_22" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 \
   -lc 'qt-cmake -S /project/source -B /project/build_22 -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
@@ -298,7 +298,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build_22:/project/build_22" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 \
   -lc 'cmake --build /project/build_22 --target all --parallel &&
   cmake --install /project/build_22 --config Release &&
   cmake --build /project/build_22 --target qgc-package'

@@ -40,7 +40,7 @@ Android builder image ကို ကိုယ်တိုင် build ချင�
 cd ~/Desktop/Git/qgroundcontrol
 docker build --target android \
   --file deploy/docker/Dockerfile \
-  -t romrobotics/qgc_build_image:android-v5.1.5 .
+  -t romrobotics/qgroundcontrol_builder:android-v5.1.5 .
 ```
 
 ပြီးလျှင် source နှင့် build directory ကို mount လုပ်ပြီး build ပါ။
@@ -51,7 +51,7 @@ docker run --rm \
   -e ANDROID_ABIS="arm64-v8a;armeabi-v7a" \
   -v "$PWD:/project/source" \
   -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:android-v5.1.5 Release
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 Release
 ```
 
 ### $\color{cyan}{\text{၃.၁ Stable Android build}}$
@@ -68,7 +68,7 @@ docker run --rm \
   -e ANDROID_ABIS="arm64-v8a;armeabi-v7a" \
   -v "$PWD:/project/source" \
   -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:android-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 \
   -lc '
     "$QT_ROOT_DIR_ARM64/bin/qt-cmake" \
       -S /project/source \
@@ -139,7 +139,7 @@ docker run --rm \
   -e ANDROID_ABIS="arm64-v8a;armeabi-v7a" \
   -v "$PWD:/project/source" \
   -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:android-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 \
   -lc '
     "$QT_ROOT_DIR_ARM64/bin/qt-cmake" \
       -S /project/source \
@@ -164,7 +164,7 @@ Code: `GStreamer_ROOT_DIR`
 - [gstreamer link ](https://gstreamer.freedesktop.org/data/pkg/android/1.28.4/)
 
 `GStreamer_ROOT_DIR` က tarball file မဟုတ်ဘဲ `lib/`, `include/`, `share/` ပါဝင်သော ABI folder ကို ညွှန်ရမည်။
-သတိပြုရန်: `romrobotics/qgc_build_image:android-v5.1.5` image တွင် Qt `arm64-v8a`
+သတိပြုရန်: `romrobotics/qgroundcontrol_builder:android-v5.1.5` image တွင် Qt `arm64-v8a`
 toolchain သာ ပါဝင်သည် ။ `GStreamer_ROOT_DIR` သတ်မှတ်ခြင်းက Qt toolchain ကို မထည့်ပေးပါ။
 ထို့ကြောင့် `armeabi-v7a` အတွက် Qt `android_armv7` ကို သီးခြား install လုပ်ရမည်။
 
@@ -195,7 +195,7 @@ docker run --rm \
   -e GSTREAMER_ROOT="$GST_ANDROID_ROOT" \
   -v "$PWD:/project/source" \
   -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:android-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 \
   -lc '
     "$QT_ROOT_DIR_ARM64/bin/qt-cmake" \
       -S /project/source \
@@ -238,7 +238,7 @@ docker run --rm \
   -e GSTREAMER_ROOT="$GST_ANDROID_ROOT" \
   -v "$PWD:/project/source" \
   -v "$PWD/build-armeabi-v7a-clean:/project/build" \
-  romrobotics/qgc_build_image:android-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 \
   -lc '
     set -e
     /opt/qgc-venv/bin/python /project/source/tools/setup/install_qt.py install \
@@ -320,7 +320,7 @@ docker run --rm \
   -e ANDROID_ABIS="arm64-v8a;armeabi-v7a" \
   -v "$PWD:/project/source" \
   -v "$PWD/build-dual-abi:/project/build" \
-  romrobotics/qgc_build_image:android-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 \
   -lc '
     /opt/qgc-venv/bin/python /project/source/tools/setup/install_qt.py install \
       --version "$QT_VERSION" \
@@ -378,7 +378,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build-android-dual-abi:/project/build" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:android-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:android-v5.1.5 \
   -lc '
     set -e
     /opt/qgc-venv/bin/python /project/source/tools/setup/install_qt.py install \
