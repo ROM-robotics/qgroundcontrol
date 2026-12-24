@@ -165,7 +165,7 @@ docker run --rm \
   -v "$PWD/build":/project/build \
   -v "$PWD/.cache/CPM":/project/cpm-cache \
   -w /project/build --entrypoint bash \
-  romrobotics/qgc_build_image:ubuntu_24-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu24-v5.1.5 \
   -c 'export PATH=/opt/qgc-venv/bin:$PATH; ninja -j$(nproc) QGroundControl'
 ```
 
