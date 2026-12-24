@@ -19,7 +19,7 @@ cd ~/Desktop/Git/qgroundcontrol
 
 # Ubuntu 24.04
 docker build --target linux --file ./deploy/docker/Dockerfile \
-  -t romrobotics/qgc_build_image:ubuntu_24-v5.1.5 .
+  -t romrobotics/qgroundcontrol_builder:ubuntu24-v5.1.5 .
 
 # Ubuntu 22.04
 docker build --target linux --file ./deploy/docker/Dockerfile \
@@ -28,32 +28,32 @@ docker build --target linux --file ./deploy/docker/Dockerfile \
   --build-arg PIP_CMAKE="cmake>=3.25,<4" \
   --build-arg CC_PIN="gcc-12" \
   --build-arg CXX_PIN="g++-12" \
-  -t romrobotics/qgc_build_image:ubuntu_22-v5.1.5 .
+  -t romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 .
 
 # Ubuntu 26.04
 docker build --target linux --file ./deploy/docker/Dockerfile \
   --build-arg BASE_REF="ubuntu:26.04@sha256:f3d28607ddd78734bb7f71f117f3c6706c666b8b76cbff7c9ff6e5718d46ff64" \
-  -t romrobotics/qgc_build_image:ubuntu_26-v5.1.5 .
+  -t romrobotics/qgroundcontrol_builder:ubuntu26-v5.1.5 .
 ```
 
 ### $\color{cyan}{\text{၂ ။ Docker image ကို build မလုပ်ချင်ဘဲ romrobotics မှ docker pull ချင်ရင်}}$
 #### &nbsp;&nbsp;&nbsp;&nbsp; ၂.၁ ။ pull image from romrobotics
 ```bash
 cd ~/Desktop/Git/qgroundcontrol
-docker pull romrobotics/qgc_build_image:ubuntu_22-v5.1.5
+docker pull romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5
 
-#docker pull romrobotics/qgc_build_image:ubuntu_24-v5.1.5
-#docker pull romrobotics/qgc_build_image:ubuntu_26-v5.1.5
+#docker pull romrobotics/qgroundcontrol_builder:ubuntu24-v5.1.5
+#docker pull romrobotics/qgroundcontrol_builder:ubuntu26-v5.1.5
 ```
 
 ### $\color{cyan}{\text{၃ ။ Container သုံးပြီး QGC build ကြမယ်။}}$
 ```bash
 mkdir build
-docker run --rm -v ${PWD}:/project/source -v ${PWD}/build:/project/build romrobotics/qgc_build_image:ubuntu_22-v5.1.5
+docker run --rm -v ${PWD}:/project/source -v ${PWD}/build:/project/build romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5
 
-# docker run --rm -v ${PWD}:/project/source -v ${PWD}/build:/project/build romrobotics/qgc_build_image:ubuntu_24-v5.1.5
+# docker run --rm -v ${PWD}:/project/source -v ${PWD}/build:/project/build romrobotics/qgroundcontrol_builder:ubuntu24-v5.1.5
 
-# docker run --rm -v ${PWD}:/project/source -v ${PWD}/build:/project/build romrobotics/qgc_build_image:ubuntu_26-v5.1.5
+# docker run --rm -v ${PWD}:/project/source -v ${PWD}/build:/project/build romrobotics/qgroundcontrol_builder:ubuntu26-v5.1.5
 ```
 
 #### &nbsp;&nbsp;&nbsp;&nbsp; ၃.၁ AppImage build အတွက် FUSE
@@ -68,7 +68,7 @@ docker run --rm \
   --security-opt apparmor:unconfined \
   -v "$PWD:/project/source" \
   -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5
 ```
 
 Host Ubuntu တွင် `/dev/fuse` မရှိရင်:
@@ -98,7 +98,7 @@ docker run --rm \
   --entrypoint /bin/bash \
   -v "$PWD:/project/source" \
   -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 \
   -lc 'qt-cmake -S /project/source -B /project/build -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
@@ -143,7 +143,7 @@ docker run --rm \
   --cap-add SYS_ADMIN --device /dev/fuse --security-opt apparmor:unconfined \
   --entrypoint /bin/bash \
   -v "$PWD:/project/source" -v "$PWD/build:/project/build" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 \
   -lc '/project/build/tools/appimagetool-x86_64.AppImage --runtime-file /project/build/type2-runtime-x86_64 --no-appstream /project/build/AppDir /project/build/QGroundControl-x86_64.AppImage'
 ```
 
@@ -204,7 +204,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build_22:/project/build_22" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 \
   -lc 'qt-cmake -S /project/source -B /project/build_22 -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
@@ -228,7 +228,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build_22:/project/build_22" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:ubuntu_22-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu22-v5.1.5 \
   -lc 'qt-cmake -S /project/source -B /project/build_22 -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
@@ -254,7 +254,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build_24:/project/build_24" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:ubuntu_24-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu24-v5.1.5 \
   -lc 'qt-cmake -S /project/source -B /project/build_24 -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
@@ -283,7 +283,7 @@ docker run --rm \
   -v "$PWD:/project/source" \
   -v "$PWD/build_26:/project/build_26" \
   -v "$PWD/.cache/CPM:/project/cpm-cache" \
-  romrobotics/qgc_build_image:ubuntu_26-v5.1.5 \
+  romrobotics/qgroundcontrol_builder:ubuntu26-v5.1.5 \
   -lc 'qt-cmake -S /project/source -B /project/build_26 -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DQGC_STABLE_BUILD=ON \
